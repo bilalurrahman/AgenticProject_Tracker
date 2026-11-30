@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertOctagon, AlertTriangle, CheckCircle2, Clock3, GitBranch, Hourglass, Inbox } from 'lucide-react';
+import { GitBranch, Inbox } from 'lucide-react';
 import type { HealthStatus, Priority, Project, ProjectStatus, TaskStatus } from '../../shared/types';
 import {
   HEALTH_LABEL,
@@ -19,7 +19,7 @@ export function TaskStatusBadge({ status, overridden }: { status: TaskStatus; ov
     <span className="badge" title={overridden ? 'Changed in the dashboard' : undefined}>
       <span className="sw" style={{ background: stColor(status) }} />
       {TASK_STATUS_LABEL[status]}
-      {overridden && <span className="muted">•</span>}
+      {overridden && <span className="muted tiny">edited</span>}
     </span>
   );
 }
@@ -29,23 +29,16 @@ export function ProjectStatusBadge({ status, overridden }: { status: ProjectStat
     <span className="badge">
       <span className="sw" style={{ background: psColor(status) }} />
       {PROJECT_STATUS_LABEL[status]}
-      {overridden && <span className="muted tiny">(set)</span>}
+      {overridden && <span className="muted tiny">set</span>}
     </span>
   );
 }
 
-const HEALTH_ICON: Record<HealthStatus, typeof CheckCircle2> = {
-  healthy: CheckCircle2,
-  needs_attention: AlertTriangle,
-  stale: Hourglass,
-  blocked: AlertOctagon,
-};
-
+/** Health is a reserved status colour, always shown as a dot with its label. */
 export function HealthBadge({ status, title }: { status: HealthStatus; title?: string }) {
-  const Icon = HEALTH_ICON[status];
   return (
     <span className="badge" title={title}>
-      <Icon size={13} color={hColor(status)} />
+      <span className="sw" style={{ background: hColor(status) }} />
       {HEALTH_LABEL[status]}
     </span>
   );
@@ -54,7 +47,7 @@ export function HealthBadge({ status, title }: { status: HealthStatus; title?: s
 export function PriorityBadge({ priority, quiet }: { priority: Priority; quiet?: boolean }) {
   if (priority === 'none' && quiet) return null;
   return (
-    <span className="badge plain" style={{ borderColor: 'var(--border)' }}>
+    <span className="badge">
       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
         {[0, 1, 2].map((i) => (
           <rect
@@ -63,7 +56,7 @@ export function PriorityBadge({ priority, quiet }: { priority: Priority; quiet?:
             y={7 - i * 2.5}
             width="2.5"
             height={3 + i * 2.5}
-            rx="0.8"
+            rx="0.5"
             fill={i < ({ critical: 3, high: 3, medium: 2, low: 1, none: 0 } as const)[priority] ? pColor(priority) : 'var(--surface-3)'}
           />
         ))}
@@ -94,7 +87,7 @@ export function SegmentedBar({ segments, tall, showLegend = true, total }: { seg
   const tip = useTip();
   const sum = total ?? segments.reduce((n, s) => n + s.value, 0);
   return (
-    <div className="col" style={{ gap: 10 }}>
+    <div className="col" style={{ gap: 12 }}>
       <div className={`segbar${tall ? ' tall' : ''}`} role="img" aria-label={segments.map((s) => `${s.label}: ${s.value}`).join(', ')}>
         {sum === 0 ? (
           <i style={{ flexGrow: 1, background: 'var(--surface-3)' }} />
@@ -106,16 +99,14 @@ export function SegmentedBar({ segments, tall, showLegend = true, total }: { seg
               return (
                 <i
                   key={s.key}
-                  style={{ flexGrow: s.value, background: s.color, cursor: s.onClick ? 'pointer' : 'default', color: s.key === 'todo' ? '#0b0b0b' : undefined }}
+                  style={{ flexGrow: s.value, background: s.color, cursor: s.onClick ? 'pointer' : 'default' }}
                   onClick={s.onClick}
                   {...tip(
                     <span>
                       <b>{s.label}</b> · {s.value.toLocaleString()} ({share}%)
                     </span>,
                   )}
-                >
-                  {tall && share >= 9 ? `${share}%` : ''}
-                </i>
+                />
               );
             })
         )}
@@ -137,7 +128,7 @@ export function SegmentedBar({ segments, tall, showLegend = true, total }: { seg
 export function Empty({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
   return (
     <div className="empty">
-      {icon ?? <Inbox size={22} />}
+      {icon ?? <Inbox size={20} />}
       <div>{children}</div>
     </div>
   );
@@ -148,15 +139,15 @@ export function GitChip({ project, showDirty = true }: { project: Project; showD
   if (!g.isRepo) return <span className="chip">No Git repository</span>;
   const dirty = dirtyCount(project);
   return (
-    <span className="row" style={{ gap: 6, minWidth: 0 }}>
+    <span className="row" style={{ gap: 8, minWidth: 0 }}>
       <span className="chip mono ellipsis" style={{ maxWidth: 220 }} title={g.branch}>
-        <GitBranch size={11} />
+        <GitBranch size={16} />
         {g.branch ?? '—'}
       </span>
       {showDirty &&
         (dirty > 0 ? (
           <span className="chip" title={`${g.modified} modified · ${g.staged} staged · ${g.untracked} untracked · ${g.deleted} deleted`}>
-            <span className="sw" style={{ width: 6, height: 6, borderRadius: 9, background: 'var(--h-needs_attention)', display: 'inline-block' }} />
+            <span className="dot" style={{ width: 6, height: 6, background: 'var(--h-needs_attention)' }} />
             {dirty} changed
           </span>
         ) : (
@@ -188,27 +179,24 @@ export function StackChips({ stack, max = 5 }: { stack: string[]; max?: number }
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="col" style={{ gap: 2 }}>
-      <span className="muted tiny" style={{ textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
+    <div className="col" style={{ gap: 4 }}>
+      <span className="muted tiny" style={{ fontWeight: 500 }}>
         {label}
       </span>
-      <span style={{ fontWeight: 600, fontSize: 15 }}>{value}</span>
+      <span className="num" style={{ fontWeight: 500, fontSize: 16, lineHeight: '24px' }}>{value}</span>
       {sub && <span className="muted tiny">{sub}</span>}
     </div>
   );
 }
 
 export function NotDocumented({ children = 'Not documented' }: { children?: ReactNode }) {
-  return <span className="muted" style={{ fontStyle: 'italic' }}>{children}</span>;
+  return <span className="muted">{children}</span>;
 }
 
 export function LastActivity({ project }: { project: Project }) {
   if (!project.lastActivity) return <NotDocumented>Unknown</NotDocumented>;
   return (
-    <span className="row" style={{ gap: 5 }} title={`${new Date(project.lastActivity).toLocaleString()} (from ${project.lastActivitySource === 'git' ? 'Git' : 'file dates'})`}>
-      <Clock3 size={12} className="muted" />
-      {relativeShort(project.lastActivity)}
-    </span>
+    <span title={`${new Date(project.lastActivity).toLocaleString()} (from ${project.lastActivitySource === 'git' ? 'Git' : 'file dates'})`}>{relativeShort(project.lastActivity)}</span>
   );
 }
 

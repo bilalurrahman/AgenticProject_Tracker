@@ -51,11 +51,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       <div className="overlay" style={{ zIndex: 49 }} onClick={onClose} />
       <div className="palette" role="dialog" aria-label="Search">
         <div className="palette-input">
-          <Search size={17} />
+          <Search size={16} />
           <input
             ref={input}
             value={q}
-            placeholder="Search projects and tasks…"
+            placeholder="Search"
             onChange={(e) => {
               setQ(e.target.value);
               setSel(0);
@@ -82,7 +82,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <div className={`palette-item${i === sel ? ' sel' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => go(i)}>
                 {r.kind === 'project' ? <FolderGit2 size={16} className="muted" /> : <ListTodo size={16} className="muted" />}
                 <div style={{ minWidth: 0 }}>
-                  <div className="ellipsis" style={{ fontWeight: 550 }}>
+                  <div className="ellipsis" style={{ fontWeight: 500 }}>
                     {r.title}
                   </div>
                   <div className="muted tiny ellipsis">{r.sub}</div>

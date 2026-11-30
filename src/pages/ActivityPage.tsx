@@ -44,7 +44,7 @@ export function ActivityPage() {
       <div className="page-head">
         <div>
           <h2>Activity</h2>
-          <p>Commits on the current branches, documentation updates, completed tasks with documented dates, and changes made in this dashboard.</p>
+          <p>Commits on local branches, documentation edits, completed tasks that carry a date, and changes made in this dashboard</p>
         </div>
       </div>
 
@@ -80,7 +80,7 @@ export function ActivityPage() {
 
       <section className="card">
         {!days.length ? (
-          <Empty>No activity matches.</Empty>
+          <Empty>No activity matches</Empty>
         ) : (
           <div className="timeline">
             {days.map((d) => (
@@ -92,12 +92,12 @@ export function ActivityPage() {
                   return (
                     <div key={e.id} className="tl-item">
                       <span className="tl-icon" title={K.label}>
-                        <K.icon size={14} />
+                        <K.icon size={16} />
                       </span>
                       <div style={{ minWidth: 0 }}>
                         <div
                           className="small"
-                          style={{ fontWeight: 550, cursor: e.kind === 'task_done' || p ? 'pointer' : 'default' }}
+                          style={{ fontWeight: 500, cursor: e.kind === 'task_done' || p ? 'pointer' : 'default' }}
                           onClick={() => (e.kind === 'task_done' ? openTask(e.id.slice(2)) : p && nav(`/projects/${p.id}`))}
                         >
                           {e.title}

@@ -28,11 +28,11 @@ export function HealthPage() {
       <div className="page-head">
         <div>
           <h2>Project health</h2>
-          <p>Transparent, rule-based indicators. Each status lists the rules that produced it; thresholds are configurable.</p>
+          <p>Each status lists the rules that produced it. The thresholds live in Settings.</p>
         </div>
         <div className="right">
           <Link to="/settings#thresholds" className="btn sm">
-            <SlidersHorizontal size={14} /> Thresholds
+            <SlidersHorizontal size={16} /> Thresholds
           </Link>
         </div>
       </div>
@@ -68,7 +68,7 @@ export function HealthPage() {
                 return (
                   <Fragment key={p.id}>
                     <tr className="click" onClick={() => toggle(p.id)}>
-                      <td>{isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</td>
+                      <td>{isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</td>
                       <td>
                         <b>{p.name}</b>
                         {p.group && <div className="muted tiny">{p.group}</div>}
@@ -89,14 +89,14 @@ export function HealthPage() {
                         <td />
                         <td colSpan={5} style={{ background: 'var(--surface-2)' }}>
                           <div className="col" style={{ gap: 8, padding: '4px 0' }}>
-                            {p.health.indicators.length === 0 && <span className="small muted">No rule triggered.</span>}
+                            {p.health.indicators.length === 0 && <span className="small muted">No rule triggered</span>}
                             {p.health.indicators.map((i) => (
                               <div key={i.id} className="small">
                                 <span className="chip" style={{ marginRight: 8 }}>
                                   {i.severity}
                                 </span>
                                 <b>{i.label}</b> — {i.detail}
-                                <div className="muted tiny" style={{ marginLeft: 2 }}>
+                                <div className="muted tiny" style={{ marginLeft: 0 }}>
                                   Rule: {i.rule}
                                 </div>
                               </div>
@@ -124,18 +124,18 @@ export function HealthPage() {
           <div className="card-head">
             <h3>How health is decided</h3>
           </div>
-          <ol className="small dim" style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <ol className="small dim" style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <li>
-              <b style={{ color: hColor('blocked') }}>Blocked</b> — at least one open task is documented as blocked / waiting on others.
+              <span className='dot' style={{ background: hColor('blocked'), marginRight: 8 }} /><b>Blocked</b> — at least one open task is documented as blocked / waiting on others.
             </li>
             <li>
-              <b style={{ color: hColor('stale') }}>Stale</b> — open tasks remain <i>and</i> there has been no activity beyond the stale threshold. Projects you mark On hold, Archived or Completed are exempt.
+              <span className='dot' style={{ background: hColor('stale'), marginRight: 8 }} /><b>Stale</b> — open tasks remain and there has been no activity beyond the stale threshold. Projects you mark On hold, Archived or Completed are exempt.
             </li>
             <li>
-              <b style={{ color: hColor('needs_attention') }}>Needs attention</b> — any warning rule: large backlog, no documented next step on an active project, missing/minimal README, progress docs lagging the code, uncommitted changes ageing, Git errors.
+              <span className='dot' style={{ background: hColor('needs_attention'), marginRight: 8 }} /><b>Needs attention</b> — any warning rule: large backlog, no documented next step on an active project, missing/minimal README, progress docs lagging the code, uncommitted changes ageing, Git errors.
             </li>
             <li>
-              <b style={{ color: hColor('healthy') }}>Healthy</b> — none of the above. “No recent commits” is informational and never makes a project unhealthy on its own.
+              <span className='dot' style={{ background: hColor('healthy'), marginRight: 8 }} /><b>Healthy</b> — none of the above. “No recent commits” is informational and never makes a project unhealthy on its own.
             </li>
           </ol>
         </section>
@@ -145,11 +145,11 @@ export function HealthPage() {
             <span className="sub">{discrepancies.length}</span>
           </div>
           {!discrepancies.length ? (
-            <Empty>No discrepancies detected.</Empty>
+            <Empty>No discrepancies detected</Empty>
           ) : (
             <div className="list" style={{ maxHeight: 380, overflowY: 'auto' }}>
               {discrepancies.map(({ d, p }) => (
-                <div key={`${p.id}:${d.id}`} className="list-item click" style={{ alignItems: 'flex-start', padding: '9px 4px' }} onClick={() => nav(`/projects/${p.id}`)}>
+                <div key={`${p.id}:${d.id}`} className="list-item click" style={{ alignItems: 'flex-start', padding: '8px' }} onClick={() => nav(`/projects/${p.id}`)}>
                   <div style={{ minWidth: 0 }}>
                     <div className="small">
                       <b>{p.name}</b> · {d.kind}

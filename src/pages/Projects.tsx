@@ -48,7 +48,7 @@ export function ProjectsPage() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h2>All projects</h2>
+          <h2>Projects</h2>
           <p>
             {list.length} of {base.length} projects{allProjects.length !== projects.length && showHidden !== '1' ? ` · ${allProjects.length - projects.length} hidden` : ''}
           </p>
@@ -56,10 +56,10 @@ export function ProjectsPage() {
         <div className="right">
           <div className="seg" role="tablist" aria-label="View">
             <button className={view === 'cards' ? 'on' : ''} onClick={() => setView('cards')}>
-              <LayoutGrid size={14} /> Cards
+              <LayoutGrid size={16} /> Cards
             </button>
             <button className={view === 'table' ? 'on' : ''} onClick={() => setView('table')}>
-              <Rows3 size={14} /> Table
+              <Rows3 size={16} /> Table
             </button>
           </div>
         </div>
@@ -67,11 +67,11 @@ export function ProjectsPage() {
 
       <div className="toolbar">
         <label className="search-input">
-          <Search size={14} />
-          <input placeholder="Search name, stack, branch…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search projects" />
+          <Search size={16} />
+          <input placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search projects" />
           {q && (
             <button className="btn ghost sm icon" onClick={() => setQ('')} aria-label="Clear">
-              <X size={13} />
+              <X size={16} />
             </button>
           )}
         </label>
@@ -106,7 +106,7 @@ export function ProjectsPage() {
           <option value="priority">Sort: Priority</option>
           <option value="name">Sort: Name</option>
         </select>
-        <label className="row small dim" style={{ gap: 6, cursor: 'pointer' }}>
+        <label className="row small dim" style={{ gap: 8, cursor: 'pointer' }}>
           <input type="checkbox" checked={showHidden === '1'} onChange={(e) => setShowHidden(e.target.checked ? '1' : '0')} /> Show hidden
         </label>
         {filtersOn && (
@@ -126,7 +126,7 @@ export function ProjectsPage() {
 
       {!list.length ? (
         <div className="card">
-          <Empty>No projects match these filters.</Empty>
+          <Empty>No projects match these filters</Empty>
         </div>
       ) : view === 'table' ? (
         <div className="card flush">
@@ -150,7 +150,7 @@ export function ProjectsPage() {
                   return (
                     <tr key={p.id} className="click" onClick={() => nav(`/projects/${p.id}`)}>
                       <td style={{ maxWidth: 260 }}>
-                        <div style={{ fontWeight: 600 }}>{p.name}</div>
+                        <div style={{ fontWeight: 500 }}>{p.name}</div>
                         <div className="muted tiny ellipsis">{p.group ? `${p.group} · ` : ''}{p.stack.slice(0, 3).join(', ') || p.type}</div>
                       </td>
                       <td>
@@ -214,7 +214,7 @@ export function ProjectCard({ p }: { p: Project }) {
       </div>
       <div className="desc">{p.description ?? <NotDocumented>No description documented</NotDocumented>}</div>
       <StackChips stack={p.stack} max={4} />
-      <div className="col" style={{ gap: 6 }}>
+      <div className="col" style={{ gap: 8 }}>
         <div className="row small" style={{ gap: 8 }}>
           <span className="muted">Progress</span>
           <span style={{ marginLeft: 'auto' }} className="num">

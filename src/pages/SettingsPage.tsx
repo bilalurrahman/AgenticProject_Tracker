@@ -73,7 +73,7 @@ export function SettingsPage() {
         </div>
         <div className="right">
           <button className="btn primary" onClick={save} disabled={saving}>
-            <Save size={14} /> {saving ? 'Saving…' : 'Save & apply'}
+            <Save size={16} /> {saving ? 'Saving…' : 'Save & apply'}
           </button>
         </div>
       </div>
@@ -157,10 +157,10 @@ export function SettingsPage() {
         </div>
         <div className="seg">
           <button className={theme === 'dark' ? 'on' : ''} onClick={() => setTheme('dark')}>
-            <Moon size={14} /> Dark
+            <Moon size={16} /> Dark
           </button>
           <button className={theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')}>
-            <Sun size={14} /> Light
+            <Sun size={16} /> Light
           </button>
         </div>
       </section>
@@ -247,7 +247,7 @@ export function SettingsPage() {
             </tbody>
           </table>
         ) : (
-          <Empty>No rules loaded.</Empty>
+          <Empty>No rules loaded</Empty>
         )}
       </section>
 
@@ -274,7 +274,7 @@ export function SettingsPage() {
                 }
               }}
             >
-              <Eraser size={13} /> Revert all dashboard changes
+              <Eraser size={16} /> Revert all dashboard changes
             </button>
           </div>
         </div>

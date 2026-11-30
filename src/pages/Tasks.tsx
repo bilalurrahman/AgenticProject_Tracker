@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { AlertOctagon, CalendarClock, CheckCheck, Flame, StepForward } from 'lucide-react';
 import type { Task } from '../../shared/types';
 import { useStore } from '../lib/store';
 import { PRIORITY_RANK, isOverdue } from '../lib/format';
@@ -32,7 +31,7 @@ export function TasksPage() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h2>All tasks</h2>
+          <h2>Tasks</h2>
           <p>
             {tasks.length.toLocaleString()} tasks from {projects.filter((p) => p.tasks.length).length} projects — read from their Markdown documentation, plus any added here.
           </p>
@@ -42,52 +41,47 @@ export function TasksPage() {
       <div className="grid g-4">
         <section className="card">
           <div className="card-head">
-            <Flame size={15} color="var(--p-high)" />
             <h3>High priority</h3>
             <span className="sub">{sections.high.length}</span>
           </div>
-          <TaskMiniList tasks={sections.high.slice(0, 6)} empty="No open task carries a high or critical priority in its docs." />
+          <TaskMiniList tasks={sections.high.slice(0, 6)} empty="No open task carries a high or critical priority in its docs" />
         </section>
         <section className="card">
           <div className="card-head">
-            <StepForward size={15} color="var(--accent)" />
             <h3>Tackle next</h3>
             <span className="sub">top next step per project</span>
           </div>
-          <TaskMiniList tasks={sections.next.slice(0, 6)} empty="No documented next steps." />
+          <TaskMiniList tasks={sections.next.slice(0, 6)} empty="No documented next steps" />
         </section>
         <section className="card">
           <div className="card-head">
-            <AlertOctagon size={15} color="var(--st-blocked)" />
             <h3>Blocked</h3>
             <span className="sub">{sections.blocked.length}</span>
           </div>
-          <TaskMiniList tasks={sections.blocked.slice(0, 6)} empty="Nothing is documented as blocked." />
+          <TaskMiniList tasks={sections.blocked.slice(0, 6)} empty="Nothing is documented as blocked" />
         </section>
         <section className="card">
           <div className="card-head">
-            <CheckCheck size={15} color="var(--st-done)" />
             <h3>Recently completed</h3>
           </div>
-          <TaskMiniList tasks={sections.done.slice(0, 6)} empty="No dated completions in the docs." />
+          <TaskMiniList tasks={sections.done.slice(0, 6)} empty="No dated completions in the docs" />
         </section>
       </div>
 
       {sections.hasDue && (
         <section className="card">
           <div className="card-head">
-            <CalendarClock size={15} color="var(--danger-ink)" />
             <h3>Overdue</h3>
             <span className="sub">open tasks past a documented due date</span>
           </div>
-          <TaskMiniList tasks={sections.overdue} empty="No overdue tasks." />
+          <TaskMiniList tasks={sections.overdue} empty="No overdue tasks" />
         </section>
       )}
-      {!sections.hasDue && <p className="muted tiny" style={{ margin: '-6px 0 0' }}>No task documents a due date, so no “Overdue” list is shown.</p>}
+      {!sections.hasDue && <p className="muted tiny" style={{ margin: '-8px 0 0' }}>No task documents a due date, so there is no overdue list</p>}
 
       {toolbar}
       <div className="card flush">
-        <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)' }} className="small muted">
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }} className="small muted">
           {filtered.length.toLocaleString()} matching task{filtered.length === 1 ? '' : 's'}
         </div>
         <TaskTable tasks={filtered} />

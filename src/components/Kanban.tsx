@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileText, PencilLine } from 'lucide-react';
+import { PencilLine } from 'lucide-react';
 import type { Task, TaskStatus } from '../../shared/types';
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
@@ -83,18 +83,17 @@ export function KanbanBoard({ tasks, showProject = true }: { tasks: Task[]; show
                   onKeyDown={(e) => e.key === 'Enter' && openTask(t.id)}
                 >
                   <div className="t">{t.title}</div>
-                  <div className="row wrap" style={{ gap: 6 }}>
+                  <div className="row wrap" style={{ gap: 8 }}>
                     {showProject && <span className="chip">{projectById.get(t.projectId)?.name}</span>}
                     <PriorityBadge priority={t.priority} quiet />
                     {t.override?.status && (
                       <span className="chip" title={`Documentation says "${TASK_STATUS_LABEL[t.docStatus]}"`}>
-                        <PencilLine size={11} /> moved
+                        <PencilLine size={14} /> moved
                       </span>
                     )}
                   </div>
                   {t.source && (
-                    <div className="muted tiny ellipsis row" style={{ gap: 4 }}>
-                      <FileText size={11} />
+                    <div className="ref ellipsis" title={`${t.source.file}:${t.source.line}`}>
                       {t.source.file.split('/').pop()}:{t.source.line}
                     </div>
                   )}
@@ -105,7 +104,7 @@ export function KanbanBoard({ tasks, showProject = true }: { tasks: Task[]; show
                   {allDone ? 'Show fewer' : `Show all ${list.length}`}
                 </button>
               )}
-              {!list.length && <div className="muted tiny" style={{ textAlign: 'center', padding: 14 }}>Drop tasks here</div>}
+              {!list.length && <div className="muted tiny" style={{ textAlign: 'center', padding: 16 }}>Drop tasks here</div>}
             </div>
           </section>
         );

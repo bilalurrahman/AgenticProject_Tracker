@@ -10,13 +10,13 @@ export function KanbanPage() {
     <div className="page" style={{ maxWidth: 'none' }}>
       <div className="page-head">
         <div>
-          <h2>Kanban board</h2>
+          <h2>Kanban</h2>
           <p>Statuses start from the documentation. Drag a card to change it — the change is stored in the dashboard and never written to your files unless you choose to from the task panel.</p>
         </div>
       </div>
       {toolbar}
       <div className="notice small">
-        <Info size={15} />
+        <Info size={16} />
         <div>
           Backlog = documented as backlog / not built / open follow-ups · To do = next steps, remaining, unchecked boxes · In progress · Blocked = blocked or waiting on others · Done.
         </div>

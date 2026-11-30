@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
-  CircleDot,
   EyeOff,
   FileText,
   GitBranch,
@@ -53,7 +52,7 @@ export function ProjectDetailPage() {
     return (
       <div className="page">
         <Link to="/projects" className="card-link">
-          <ArrowLeft size={13} /> All projects
+          <ArrowLeft size={16} /> All projects
         </Link>
         <div className="card">
           <Empty>Project not found. It may have been excluded or renamed — try Refresh.</Empty>
@@ -74,14 +73,14 @@ export function ProjectDetailPage() {
   return (
     <div className="page">
       <Link to="/projects" className="card-link">
-        <ArrowLeft size={13} /> All projects
+        <ArrowLeft size={16} /> All projects
       </Link>
       <ProjectHeader p={p} open={open} onRescan={() => refresh(p.id)} refreshing={refreshing} />
 
       <div className="tabs" role="tablist">
         {tabs.map((t) => (
           <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)} role="tab" aria-selected={tab === t.key}>
-            <t.icon size={15} /> {t.label} {t.n !== undefined && <span className="n">{t.n}</span>}
+            <t.icon size={16} /> {t.label} {t.n !== undefined && <span className="n">{t.n}</span>}
           </button>
         ))}
       </div>
@@ -100,14 +99,14 @@ function ProjectHeader({ p, open, onRescan, refreshing }: { p: Project; open: nu
   const { openDoc } = useOverlay();
   const g = p.git;
   return (
-    <section className="card" style={{ padding: 22 }}>
-      <div className="row" style={{ alignItems: 'flex-start', gap: 22, flexWrap: 'wrap' }}>
+    <section className="card" style={{ padding: 24 }}>
+      <div className="row" style={{ alignItems: 'flex-start', gap: 24, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 420px', minWidth: 0 }} className="col">
           <div className="muted small">
             {p.group ? `${p.group} · ` : ''}
             <span className="mono">{p.relPath}</span>
           </div>
-          <h2 style={{ margin: 0, fontSize: 26, letterSpacing: '-0.02em' }}>{p.name}</h2>
+          <h2 style={{ margin: 0, fontSize: 28, lineHeight: '32px', fontWeight: 500 }}>{p.name}</h2>
           <div className="dim" style={{ maxWidth: 780 }}>
             {p.description ?? <NotDocumented>No description is documented (README, docs or manifest).</NotDocumented>}
             {p.descriptionSource && (
@@ -125,23 +124,23 @@ function ProjectHeader({ p, open, onRescan, refreshing }: { p: Project; open: nu
             )}
           </div>
           <StackChips stack={p.stack} max={12} />
-          <div className="row wrap" style={{ gap: 18, marginTop: 6 }}>
+          <div className="row wrap" style={{ gap: 16, marginTop: 8 }}>
             <Stat label="Type" value={p.type} sub={<span title={p.typeReason}>detected</span>} />
             <Stat label="Last activity" value={relTime(p.lastActivity)} sub={p.lastActivity ? `${fmtDate(p.lastActivity)} · ${p.lastActivitySource === 'git' ? 'Git' : 'file dates'}` : 'Unknown'} />
             <Stat label="Open tasks" value={open} sub={`${p.counts.blocked} blocked`} />
             <Stat label="Last commit" value={g.lastCommit ? <span className="ellipsis" style={{ maxWidth: 'min(320px, 62vw)', display: 'inline-block', verticalAlign: 'bottom' }} title={g.lastCommit.subject}>{g.lastCommit.subject}</span> : g.isRepo ? '—' : 'Not a Git repository'} sub={g.lastCommit ? `${g.lastCommit.hash.slice(0, 8)} · ${fmtDate(g.lastCommit.date, true)}` : undefined} />
           </div>
         </div>
-        <div className="col" style={{ alignItems: 'center', gap: 6 }}>
-          <ProgressRing value={p.progress} size={116} stroke={11} />
+        <div className="col" style={{ alignItems: 'center', gap: 8 }}>
+          <ProgressRing value={p.progress} size={116} stroke={8} />
           <span className="muted tiny">
             {p.counts.done}/{p.counts.total} documented tasks
           </span>
         </div>
       </div>
-      <div className="hr" style={{ margin: '18px 0 14px' }} />
-      <div className="row wrap" style={{ gap: 14 }}>
-        <label className="row small" style={{ gap: 6 }}>
+      <div className="hr" style={{ margin: '16px 0' }} />
+      <div className="row wrap" style={{ gap: 16 }}>
+        <label className="row small" style={{ gap: 8 }}>
           <span className="muted">Status</span>
           <select
             className="select"
@@ -157,7 +156,7 @@ function ProjectHeader({ p, open, onRescan, refreshing }: { p: Project; open: nu
             ))}
           </select>
         </label>
-        <label className="row small" style={{ gap: 6 }}>
+        <label className="row small" style={{ gap: 8 }}>
           <span className="muted">Priority</span>
           <select
             className="select"
@@ -177,14 +176,14 @@ function ProjectHeader({ p, open, onRescan, refreshing }: { p: Project; open: nu
         <GitChip project={p} />
         <div className="row" style={{ marginLeft: 'auto', gap: 8 }}>
           <button className="btn sm ghost" onClick={() => apply(api.projectOverride(p.id, { hidden: !p.hidden }), p.hidden ? 'Project shown again' : 'Project hidden from dashboards')}>
-            <EyeOff size={13} /> {p.hidden ? 'Unhide' : 'Hide'}
+            <EyeOff size={16} /> {p.hidden ? 'Unhide' : 'Hide'}
           </button>
           <button className="btn sm" onClick={onRescan} disabled={refreshing}>
-            <RefreshCw size={13} className={refreshing ? 'spin' : ''} /> Rescan
+            <RefreshCw size={16} className={refreshing ? 'spin' : ''} /> Rescan
           </button>
         </div>
       </div>
-      <div className="muted tiny" style={{ marginTop: 10 }}>
+      <div className="muted tiny" style={{ marginTop: 12 }}>
         Status: {p.statusReason}. Priority: {p.priorityReason}.
         {p.documentedStatus && (
           <>
@@ -207,8 +206,8 @@ function OverviewTab({ p }: { p: Project }) {
           <h3>Recommended next tasks</h3>
           <span className="sub">in progress → to do → backlog · documented priority · newest doc · document order</span>
         </div>
-        <TaskMiniList tasks={next.slice(0, 6)} showProject={false} empty="No open tasks are documented — add a TODO list, roadmap or “Next steps” section to the docs." />
-        <div className="hr" style={{ margin: '14px 0' }} />
+        <TaskMiniList tasks={next.slice(0, 6)} showProject={false} empty="No open tasks are documented — add a TODO list, roadmap or “Next steps” section to the docs" />
+        <div className="hr" style={{ margin: '16px 0' }} />
         <SegmentedBar segments={TASK_STATUS_ORDER.map((s) => ({ key: s, label: TASK_STATUS_LABEL[s], value: p.counts[s], color: stColor(s) }))} />
       </section>
 
@@ -220,12 +219,12 @@ function OverviewTab({ p }: { p: Project }) {
           </div>
         </div>
         {p.health.indicators.length === 0 ? (
-          <Empty>No health rules triggered.</Empty>
+          <Empty>No health rules triggered</Empty>
         ) : (
-          <div className="col" style={{ gap: 10 }}>
+          <div className="col" style={{ gap: 12 }}>
             {p.health.indicators.map((i) => (
-              <div key={i.id} className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
-                <CircleDot size={14} style={{ marginTop: 3, flex: 'none', color: i.severity === 'critical' ? hColor('blocked') : i.severity === 'warn' ? hColor('needs_attention') : 'var(--text-3)' }} />
+              <div key={i.id} className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
+                <span className="dot" style={{ marginTop: 6, background: i.severity === 'critical' ? hColor('blocked') : i.severity === 'warn' ? hColor('needs_attention') : 'var(--text-3)' }} />
                 <div className="small">
                   <b>{i.label}</b> <span className="muted tiny">({i.severity === 'info' ? 'info' : i.severity === 'warn' ? 'warning' : 'critical'})</span>
                   <div className="dim">{i.detail}</div>
@@ -239,22 +238,21 @@ function OverviewTab({ p }: { p: Project }) {
 
       <section className="card">
         <div className="card-head">
-          <AlertTriangle size={15} className="muted" />
           <h3>Docs vs Git</h3>
           <span className="sub">{p.discrepancies.length}</span>
         </div>
         {p.discrepancies.length === 0 ? (
-          <Empty>No discrepancies detected between documentation and Git.</Empty>
+          <Empty>No discrepancies detected between documentation and Git</Empty>
         ) : (
-          <div className="col" style={{ gap: 10 }}>
+          <div className="col" style={{ gap: 12 }}>
             {p.discrepancies.map((d) => (
               <div key={d.id} className={`notice${d.severity === 'warn' ? ' warn' : ''}`}>
                 <div>
                   <b>{d.kind}</b>
                   <div>{d.message}</div>
                   {d.source && (
-                    <button className="btn ghost sm mono" style={{ padding: '2px 4px', marginTop: 4 }} onClick={() => openDoc(p.id, d.source!.file, d.source!.line)}>
-                      <FileText size={12} /> {d.source.file}
+                    <button className="btn ghost sm mono" style={{ padding: '0 4px', marginTop: 4 }} onClick={() => openDoc(p.id, d.source!.file, d.source!.line)}>
+                      <FileText size={16} /> {d.source.file}
                     </button>
                   )}
                 </div>
@@ -270,17 +268,19 @@ function OverviewTab({ p }: { p: Project }) {
           <span className="sub">{p.issues.length}</span>
         </div>
         {p.issues.length === 0 ? (
-          <Empty>No known issues, gaps or limitations are documented.</Empty>
+          <Empty>No known issues, gaps or limitations are documented</Empty>
         ) : (
           <div className="list" style={{ maxHeight: 360, overflowY: 'auto' }}>
             {p.issues.map((i) => (
-              <div key={i.id} className="list-item click" style={{ padding: '8px 4px', alignItems: 'flex-start' }} onClick={() => openDoc(p.id, i.source.file, i.source.line)}>
+              <div key={i.id} className="list-item click" style={{ padding: '8px', alignItems: 'flex-start' }} onClick={() => openDoc(p.id, i.source.file, i.source.line)}>
                 <div style={{ minWidth: 0 }}>
-                  <div className="small" style={{ fontWeight: 550 }}>
+                  <div className="small" style={{ fontWeight: 500 }}>
                     {i.title}
                   </div>
                   <div className="muted tiny ellipsis">
-                    {i.source.file}:{i.source.line}
+                    <span className="ref">
+                      {i.source.file}:{i.source.line}
+                    </span>
                     {i.category ? ` · ${i.category}` : ''}
                   </div>
                 </div>
@@ -294,7 +294,7 @@ function OverviewTab({ p }: { p: Project }) {
         <div className="card-head">
           <h3>Detection notes</h3>
         </div>
-        <div className="col small dim" style={{ gap: 6 }}>
+        <div className="col small dim" style={{ gap: 8 }}>
           <div>{p.typeReason}.</div>
           {p.notes.map((n) => (
             <div key={n}>{n}.</div>
@@ -304,7 +304,7 @@ function OverviewTab({ p }: { p: Project }) {
               {e}
             </div>
           ))}
-          <div className="muted tiny">Scanned in {p.scanMs} ms.</div>
+          <div className="muted tiny">Scanned in {p.scanMs} ms</div>
         </div>
       </section>
     </div>
@@ -316,21 +316,21 @@ function TasksTab({ p }: { p: Project }) {
   const { filtered, toolbar, setCat } = useTaskFilters(p.tasks, { withStatus: view !== 'kanban' });
   const [adding, setAdding] = useState(false);
   return (
-    <div className="col" style={{ gap: 14 }}>
-      <div className="row wrap" style={{ gap: 10 }}>
+    <div className="col" style={{ gap: 16 }}>
+      <div className="row wrap" style={{ gap: 12 }}>
         <div className="seg" role="tablist" aria-label="Task view">
           <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>
-            <Rows3 size={14} /> List
+            <Rows3 size={16} /> List
           </button>
           <button className={view === 'kanban' ? 'on' : ''} onClick={() => setView('kanban')}>
-            <KanbanSquare size={14} /> Kanban
+            <KanbanSquare size={16} /> Kanban
           </button>
           <button className={view === 'progress' ? 'on' : ''} onClick={() => setView('progress')}>
-            <BarChart3 size={14} /> Progress
+            <BarChart3 size={16} /> Progress
           </button>
         </div>
         <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => setAdding((v) => !v)}>
-          <Plus size={14} /> Add task
+          <Plus size={16} /> Add task
         </button>
       </div>
       {adding && <AddTaskForm projectId={p.id} onDone={() => setAdding(false)} />}
@@ -356,7 +356,7 @@ function AddTaskForm({ projectId, onDone }: { projectId: string; onDone: () => v
   return (
     <form
       className="card col"
-      style={{ gap: 10 }}
+      style={{ gap: 12 }}
       onSubmit={async (e) => {
         e.preventDefault();
         if (!title.trim()) return;
@@ -413,17 +413,17 @@ function ProgressView({ p, onCategory }: { p: Project; onCategory: (c: string) =
     };
   }, [p.tasks]);
 
-  if (!p.tasks.length) return <div className="card"><Empty>No tasks are documented for this project.</Empty></div>;
+  if (!p.tasks.length) return <div className="card"><Empty>No tasks are documented for this project</Empty></div>;
 
   const Rows = ({ rows, clickable }: { rows: [string, Task[]][]; clickable?: boolean }) => (
-    <div className="col" style={{ gap: 10 }}>
+    <div className="col" style={{ gap: 12 }}>
       {rows.map(([k, ts]) => {
         const counts = Object.fromEntries(TASK_STATUS_ORDER.map((s) => [s, ts.filter((t) => t.status === s).length])) as Record<TaskStatus, number>;
         const done = counts.done;
         return (
-          <div key={k} className="col" style={{ gap: 5, cursor: clickable ? 'pointer' : 'default' }} onClick={clickable ? () => onCategory(k) : undefined}>
+          <div key={k} className="col" style={{ gap: 4, cursor: clickable ? 'pointer' : 'default' }} onClick={clickable ? () => onCategory(k) : undefined}>
             <div className="row small">
-              <span className="ellipsis" style={{ fontWeight: 550 }} title={k}>
+              <span className="ellipsis" style={{ fontWeight: 500 }} title={k}>
                 {k}
               </span>
               <span className="muted num" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>
@@ -455,7 +455,7 @@ function ProgressView({ p, onCategory }: { p: Project; onCategory: (c: string) =
           <h3>By source document</h3>
         </div>
         <Rows rows={groups.doc} />
-        <div className="hr" style={{ margin: '14px 0' }} />
+        <div className="hr" style={{ margin: '16px 0' }} />
         <SegmentedBar segments={TASK_STATUS_ORDER.map((s) => ({ key: s, label: TASK_STATUS_LABEL[s], value: p.counts[s], color: stColor(s) }))} />
       </section>
     </div>
@@ -468,9 +468,9 @@ function RoadmapTab({ p }: { p: Project }) {
   if (!p.milestones.length) {
     return (
       <div className="card">
-        <Empty icon={<MapIcon size={22} />}>
+        <Empty icon={<MapIcon size={20} />}>
           No roadmap or milestones are documented for this project.
-          <div className="tiny" style={{ marginTop: 6 }}>
+          <div className="tiny" style={{ marginTop: 8 }}>
             Milestones are read from tables or headings named like “Milestones”, “Phase 2”, “M3”, “v1.2”. Nothing is invented when none exist.
           </div>
         </Empty>
@@ -491,11 +491,11 @@ function RoadmapTab({ p }: { p: Project }) {
             <span className="sub">{sec.list.length}</span>
           </div>
           {!sec.list.length ? (
-            <Empty>None.</Empty>
+            <Empty>None</Empty>
           ) : (
-            <div className="col" style={{ gap: 14 }}>
+            <div className="col" style={{ gap: 16 }}>
               {sec.list.map((m) => (
-                <div key={m.id} className="col" style={{ gap: 6 }}>
+                <div key={m.id} className="col" style={{ gap: 8 }}>
                   <div className="row" style={{ gap: 8 }}>
                     <span className="sw" style={{ width: 9, height: 9, borderRadius: 3, background: stColor(m.status), display: 'inline-block', flex: 'none' }} />
                     <b className="small">{m.name}</b>
@@ -530,15 +530,15 @@ function GitTab({ p }: { p: Project }) {
   if (!g.isRepo) {
     return (
       <div className="card">
-        <Empty icon={<GitBranch size={22} />}>This folder is not a Git repository{p.lastActivitySource === 'files' ? '; last activity is taken from file modification times' : ''}.</Empty>
+        <Empty icon={<GitBranch size={20} />}>This folder is not a Git repository{p.lastActivitySource === 'files' ? '; last activity is taken from file modification times' : ''}.</Empty>
       </div>
     );
   }
   const dirty = dirtyCount(p);
   return (
-    <div className="col" style={{ gap: 14 }}>
+    <div className="col" style={{ gap: 16 }}>
       <div className="notice">
-        <Lock size={15} />
+        <Lock size={16} />
         <div>
           Read-only. The dashboard runs only <code>git status</code>, <code>git log</code>, <code>git for-each-ref</code> and <code>git stash list</code>; it never fetches, commits, pushes, pulls, checks out or resets.
           Ahead/behind uses the local tracking ref, so it reflects your last fetch.
@@ -546,7 +546,7 @@ function GitTab({ p }: { p: Project }) {
       </div>
       {g.error && (
         <div className="notice crit">
-          <AlertTriangle size={15} /> {g.error}
+          <AlertTriangle size={16} /> {g.error}
         </div>
       )}
       <div className="grid g-4">
@@ -566,7 +566,7 @@ function GitTab({ p }: { p: Project }) {
       <div className="grid g-2">
         <section className="card">
           <div className="card-head">
-            <GitCommitHorizontal size={15} className="muted" />
+            <GitCommitHorizontal size={16} className="muted" />
             <h3>Recent commits</h3>
             <span className="sub">on {g.branch}</span>
           </div>
@@ -584,7 +584,7 @@ function GitTab({ p }: { p: Project }) {
             ))}
           </div>
         </section>
-        <div className="col" style={{ gap: 14 }}>
+        <div className="col" style={{ gap: 16 }}>
           <section className="card">
             <div className="card-head">
               <h3>Uncommitted changes</h3>
@@ -592,7 +592,7 @@ function GitTab({ p }: { p: Project }) {
               {g.oldestChangeMtime && <span className="sub" style={{ marginLeft: 'auto' }}>oldest modified {relTime(g.oldestChangeMtime)}</span>}
             </div>
             {!g.changedFiles.length ? (
-              <Empty>Working tree is clean.</Empty>
+              <Empty>Working tree is clean</Empty>
             ) : (
               <div className="col" style={{ gap: 4, maxHeight: 280, overflowY: 'auto' }}>
                 {g.changedFiles.map((f) => (
@@ -614,10 +614,10 @@ function GitTab({ p }: { p: Project }) {
               <span className="sub">{g.branches.length}</span>
               {g.stashCount > 0 && <span className="chip" style={{ marginLeft: 'auto' }}>{g.stashCount} stash entr{g.stashCount === 1 ? 'y' : 'ies'}</span>}
             </div>
-            <div className="col" style={{ gap: 6, maxHeight: 260, overflowY: 'auto' }}>
+            <div className="col" style={{ gap: 8, maxHeight: 260, overflowY: 'auto' }}>
               {g.branches.map((b) => (
                 <div key={b.name} className="row small" style={{ gap: 8 }}>
-                  <GitBranch size={12} className="muted" />
+                  <GitBranch size={16} className="muted" />
                   <span className={`mono ellipsis${b.name === g.branch ? '' : ' dim'}`} style={{ fontWeight: b.name === g.branch ? 650 : 400 }}>
                     {b.name}
                   </span>
@@ -644,7 +644,7 @@ function codeLabel(code: string): string {
 function DocsTab({ p }: { p: Project }) {
   const { openDoc } = useOverlay();
   const docs = [...p.docs].sort((a, b) => Number(b.isProgressDoc) - Number(a.isProgressDoc) || b.taskCount - a.taskCount || a.path.localeCompare(b.path));
-  if (!docs.length) return <div className="card"><Empty icon={<BookOpen size={22} />}>No Markdown documentation was found in this project.</Empty></div>;
+  if (!docs.length) return <div className="card"><Empty icon={<BookOpen size={20} />}>No Markdown documentation was found in this project</Empty></div>;
   return (
     <div className="card flush">
       <div className="table-wrap">
@@ -664,7 +664,7 @@ function DocsTab({ p }: { p: Project }) {
             {docs.map((d) => (
               <tr key={d.path} className="click" onClick={() => openDoc(p.id, d.path)}>
                 <td style={{ maxWidth: 420 }}>
-                  <div className="mono small ellipsis" style={{ fontWeight: 550 }}>
+                  <div className="mono small ellipsis" style={{ fontWeight: 500 }}>
                     {d.path}
                   </div>
                   <div className="muted tiny ellipsis">{d.skippedReason ?? d.title ?? ''}{d.asOf ? ` · status as of ${d.asOf}` : ''}</div>

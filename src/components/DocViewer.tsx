@@ -49,7 +49,7 @@ export function DocViewer() {
         <div className="modal-head">
           <FileText size={16} />
           <div style={{ minWidth: 0 }}>
-            <div className="mono small ellipsis" style={{ fontWeight: 600 }}>
+            <div className="mono small ellipsis" style={{ fontWeight: 500 }}>
               {path}
               {line ? `:${line}` : ''}
             </div>
@@ -66,7 +66,7 @@ export function DocViewer() {
           {state.error && <div className="empty">{state.error}</div>}
           {!state.text && !state.error && <div className="empty">Loading…</div>}
           {state.text !== undefined && (
-            <div className="doc-lines" style={{ padding: '10px 0' }}>
+            <div className="doc-lines" style={{ padding: '12px 0' }}>
               {lines.map((l, i) => {
                 const n = i + 1;
                 const cls = /^#{1,6}\s/.test(l) ? 'h' : /^\s*>/.test(l) ? 'q' : '';

@@ -54,14 +54,14 @@ export function TaskDrawer() {
           <>
             <div className="drawer-head">
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="row wrap" style={{ gap: 6, marginBottom: 8 }}>
+                <div className="row wrap" style={{ gap: 8, marginBottom: 8 }}>
                   <TaskStatusBadge status={task.status} overridden={!!task.override?.status} />
                   <PriorityBadge priority={task.priority} />
                   {isOverdue(task) && <span className="badge" style={{ color: 'var(--danger-ink)' }}>Overdue</span>}
                 </div>
                 <h2>{task.title}</h2>
                 {project && (
-                  <Link to={`/projects/${project.id}`} className="card-link" style={{ marginTop: 6 }} onClick={() => close('task')}>
+                  <Link to={`/projects/${project.id}`} className="card-link" style={{ marginTop: 8 }} onClick={() => close('task')}>
                     {projectTitle(project)}
                   </Link>
                 )}
@@ -72,7 +72,7 @@ export function TaskDrawer() {
             </div>
             <div className="drawer-body">
               <div className="col" style={{ gap: 8 }}>
-                <span className="muted tiny" style={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <span className="muted tiny" style={{ fontWeight: 500 }}>
                   Description
                 </span>
                 {task.description ? <div className="desc-block">{task.description}</div> : <NotDocumented />}
@@ -113,7 +113,7 @@ export function TaskDrawer() {
                 <dd>
                   {task.source ? (
                     <button className="btn sm mono" onClick={() => openDoc(task.projectId, task.source!.file, task.source!.line)} style={{ maxWidth: '100%' }}>
-                      <FileText size={13} />
+                      <FileText size={16} />
                       <span className="ellipsis">
                         {task.source.file}:{task.source.line}
                       </span>
@@ -136,20 +136,20 @@ export function TaskDrawer() {
                     {task.override.priority ? <> with priority <b>{PRIORITY_LABEL[task.docPriority]}</b></> : null}. The project files were not modified.
                   </div>
                   <button className="btn sm" disabled={busy} onClick={() => apply(api.clearOverride(task.id), 'Reverted to the documented status')}>
-                    <RotateCcw size={13} /> Revert
+                    <RotateCcw size={16} /> Revert
                   </button>
                 </div>
               )}
 
               {docDiffers && (
-                <div className="card" style={{ background: 'var(--surface-2)', padding: 14 }}>
+                <div className="card" style={{ background: 'var(--surface-2)', padding: 16 }}>
                   <div className="row" style={{ marginBottom: 8 }}>
-                    <FileDown size={15} />
+                    <FileDown size={16} />
                     <b className="small">Update the documentation (optional)</b>
                   </div>
                   {task.writeback ? (
                     <>
-                      <p className="small dim" style={{ margin: '0 0 10px' }}>
+                      <p className="small dim" style={{ margin: '0 0 12px' }}>
                         This task is a Markdown checkbox, so its mark can be written back to the file. Nothing is written until you confirm the preview; a backup is kept in the dashboard’s data folder.
                       </p>
                       {!preview ? (
@@ -169,7 +169,7 @@ export function TaskDrawer() {
                           Preview change
                         </button>
                       ) : (
-                        <div className="col" style={{ gap: 10 }}>
+                        <div className="col" style={{ gap: 12 }}>
                           {preview.before && (
                             <>
                               <div className="small mono muted">
@@ -223,7 +223,7 @@ export function TaskDrawer() {
                       }
                     }}
                   >
-                    <Trash2 size={13} /> Delete
+                    <Trash2 size={16} /> Delete
                   </button>
                 </div>
               )}

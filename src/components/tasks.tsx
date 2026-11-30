@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ArrowDownUp, FileText, Search, X } from 'lucide-react';
+import { ArrowDownUp, Search, X } from 'lucide-react';
 import type { Priority, Task, TaskStatus } from '../../shared/types';
 import { PRIORITIES } from '../../shared/types';
 import { useStore } from '../lib/store';
@@ -88,11 +88,11 @@ export function useTaskFilters(tasks: Task[], opts: { withProject?: boolean; wit
   const toolbar: ReactNode = (
     <div className="toolbar">
       <label className="search-input">
-        <Search size={14} />
-        <input placeholder="Search tasks…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tasks" />
+        <Search size={16} />
+        <input placeholder="Search tasks" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tasks" />
         {q && (
           <button className="btn ghost sm icon" onClick={() => setQ('')} aria-label="Clear search">
-            <X size={13} />
+            <X size={16} />
           </button>
         )}
       </label>
@@ -140,8 +140,8 @@ export function useTaskFilters(tasks: Task[], opts: { withProject?: boolean; wit
         <option value="overridden">Changed in dashboard</option>
         <option value="dashboard">Dashboard-only tasks</option>
       </select>
-      <label className="row small muted" style={{ gap: 6 }}>
-        <ArrowDownUp size={14} />
+      <label className="row small muted" style={{ gap: 8 }}>
+        <ArrowDownUp size={16} />
         <select className="select" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
@@ -154,7 +154,7 @@ export function useTaskFilters(tasks: Task[], opts: { withProject?: boolean; wit
         <span className="chip">
           Category: {cat}
           <button onClick={() => setCat('')} aria-label="Clear category">
-            <X size={12} />
+            <X size={16} />
           </button>
         </span>
       )}
@@ -196,7 +196,7 @@ export function TaskTable({ tasks, showProject = true, empty, limit = 250 }: { t
                   <TaskStatusBadge status={t.status} overridden={!!t.override?.status} />
                 </td>
                 <td style={{ maxWidth: 520 }}>
-                  <div style={{ fontWeight: 550 }} className="ellipsis" title={t.title}>
+                  <div style={{ fontWeight: 500 }} className="ellipsis" title={t.title}>
                     {t.title}
                   </div>
                   <div className="muted tiny ellipsis">
@@ -213,15 +213,14 @@ export function TaskTable({ tasks, showProject = true, empty, limit = 250 }: { t
                 <td className="small">
                   {t.source ? (
                     <button
-                      className="btn ghost sm mono ellipsis"
-                      style={{ maxWidth: 210, justifyContent: 'flex-start', padding: '2px 6px' }}
+                      className="btn ghost sm ref ellipsis"
+                      style={{ maxWidth: 210, justifyContent: 'flex-start', padding: '0 8px' }}
                       title={`${t.source.file}:${t.source.line}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         openDoc(t.projectId, t.source!.file, t.source!.line);
                       }}
                     >
-                      <FileText size={12} />
                       <span className="ellipsis">
                         {t.source.file.split('/').pop()}:{t.source.line}
                       </span>
@@ -255,15 +254,23 @@ export function TaskMiniList({ tasks, empty, showProject = true }: { tasks: Task
   return (
     <div className="list">
       {tasks.map((t) => (
-        <div key={t.id} className="list-item click" onClick={() => openTask(t.id)} style={{ padding: '9px 6px' }}>
-          <span className="sw" style={{ width: 8, height: 8, borderRadius: 9, background: `var(--st-${t.status})`, flex: 'none' }} title={TASK_STATUS_LABEL[t.status]} />
+        <div key={t.id} className="list-item click" onClick={() => openTask(t.id)} style={{ padding: '8px' }}>
+          <span className="dot" style={{ background: `var(--st-${t.status})` }} title={TASK_STATUS_LABEL[t.status]} />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="ellipsis small" style={{ fontWeight: 550 }} title={t.title}>
+            <div className="ellipsis small" style={{ fontWeight: 500 }} title={t.title}>
               {t.title}
             </div>
             <div className="muted tiny ellipsis">
               {showProject ? projectById.get(t.projectId)?.name : t.category} · {TASK_STATUS_LABEL[t.status]}
               {t.date ? ` · ${t.date}` : ''}
+              {t.source && (
+                <>
+                  {' · '}
+                  <span className="ref">
+                    {t.source.file.split('/').pop()}:{t.source.line}
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <PriorityBadge priority={t.priority} quiet />

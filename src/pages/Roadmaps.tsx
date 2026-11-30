@@ -16,7 +16,7 @@ export function RoadmapsPage() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h2>Roadmaps &amp; milestones</h2>
+          <h2>Roadmaps</h2>
           <p>
             {all.length} milestones documented across {withRoadmap.length} project{withRoadmap.length === 1 ? '' : 's'} · {done} completed · {all.length - done} upcoming or in progress
           </p>
@@ -25,7 +25,7 @@ export function RoadmapsPage() {
 
       {!withRoadmap.length && (
         <div className="card">
-          <Empty icon={<MapIcon size={22} />}>No project documents milestones or phases. Nothing has been invented.</Empty>
+          <Empty icon={<MapIcon size={20} />}>No project documents milestones or phases. Nothing has been invented.</Empty>
         </div>
       )}
 
@@ -44,17 +44,17 @@ export function RoadmapsPage() {
                 </span>
               </div>
               {/* Timeline strip: one block per milestone in document order */}
-              <div className="segbar" style={{ height: 8, marginBottom: 14 }}>
+              <div className="segbar" style={{ height: 8, marginBottom: 16 }}>
                 {p.milestones.map((m) => (
                   <i key={m.id} style={{ flexGrow: 1, background: m.status === 'done' ? stColor('done') : m.status === 'in_progress' ? stColor('in_progress') : 'var(--surface-3)' }} title={`${m.name}: ${TASK_STATUS_LABEL[m.status]}`} />
                 ))}
               </div>
               <div className="col" style={{ gap: 12 }}>
                 {[...upcoming, ...finished].map((m) => (
-                  <div key={m.id} className="col" style={{ gap: 5 }}>
+                  <div key={m.id} className="col" style={{ gap: 4 }}>
                     <div className="row small" style={{ gap: 8 }}>
                       <span style={{ width: 8, height: 8, borderRadius: 2, background: stColor(m.status), flex: 'none' }} />
-                      <span className="ellipsis" style={{ fontWeight: 550 }} title={m.name}>
+                      <span className="ellipsis" style={{ fontWeight: 500 }} title={m.name}>
                         {m.name}
                       </span>
                       <span className="muted" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>
@@ -77,7 +77,7 @@ export function RoadmapsPage() {
             <h3>No roadmap documented</h3>
             <span className="sub">{without.length} projects</span>
           </div>
-          <div className="row wrap" style={{ gap: 6 }}>
+          <div className="row wrap" style={{ gap: 8 }}>
             {without.map((p) => (
               <button key={p.id} className="filter-chip" onClick={() => nav(`/projects/${p.id}`)}>
                 {p.name}
