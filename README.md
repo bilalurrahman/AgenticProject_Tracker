@@ -275,3 +275,8 @@ overrides and settings changes re-apply instantly without rereading files.
 - [ ] Optional "append to TODO.md" export for tasks created in the dashboard (previewed, like checkbox write-back)
 - [ ] Per-project parsing hints (e.g. mark a document as "history only")
 - [ ] Snapshot history so progress can be charted over time
+
+## License
+
+[MIT](LICENSE). The interface design pass followed
+[unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky, licensed CC BY 4.0.
