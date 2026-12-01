@@ -18,9 +18,12 @@ const usageLink = (projectId: string) => `/projects/${encodeURIComponent(project
 /** The value a metric reads from any token count, how to print it, and its hover text. */
 function measure(metric: UsageMetric) {
   return metric === 'cost'
-    ? { of: (x: TokenCounts) => x.cost, weeks: (b: UsageBucket) => b.costWeeks, fmt: fmtUSD, exact: exactUSD, unit: 'estimated' }
-    : { of: (x: TokenCounts) => x.total, weeks: (b: UsageBucket) => b.weeks, fmt: fmtTokens, exact, unit: 'tokens' };
+    ? { of: (x: TokenCounts) => x.cost, weeks: (b: UsageBucket) => b.costWeeks, fmt: fmtUSD, axis: usdAxis, exact: exactUSD, unit: 'estimated' }
+    : { of: (x: TokenCounts) => x.total, weeks: (b: UsageBucket) => b.weeks, fmt: fmtTokens, axis: fmtTokens, exact, unit: 'tokens' };
 }
+
+/** Chart grid labels in whole dollars once they reach $10 ($50, not $50.00). */
+const usdAxis = (n: number) => (n >= 10 ? `$${Math.round(n).toLocaleString('en-US')}` : fmtUSD(n));
 
 function MetricToggle({ metric, onChange }: { metric: UsageMetric; onChange: (m: UsageMetric) => void }) {
   return (
@@ -192,7 +195,7 @@ export function UsagePage() {
             <h2>{metric === 'cost' ? 'Estimated cost per week' : 'Tokens per week'}</h2>
             <span className="sub">Last {weeks.length} weeks, all projects</span>
           </div>
-          <WeekBars values={weeks} weekStarts={report.weekStarts} format={m.fmt} unit={m.unit} detail={topThisWeek} height={232} />
+          <WeekBars values={weeks} weekStarts={report.weekStarts} format={m.fmt} axisFormat={m.axis} unit={m.unit} detail={topThisWeek} height={232} />
           <p className="muted tiny" style={{ margin: '16px 0 0' }}>
             {metric === 'cost'
               ? `Cache reads are ${fmtShare(t.costParts.cacheRead, t.cost)} of the estimated cost and cache writes ${fmtShare(t.costParts.cacheWrite, t.cost)}: long sessions resend their whole context with every request`
@@ -412,7 +415,7 @@ export function ProjectUsageTab({ projectId }: { projectId: string }) {
               <MetricToggle metric={metric} onChange={setMetric} />
             </div>
           </div>
-          <WeekBars values={m.weeks(b)} weekStarts={report.weekStarts} format={m.fmt} unit={m.unit} height={144} />
+          <WeekBars values={m.weeks(b)} weekStarts={report.weekStarts} format={m.fmt} axisFormat={m.axis} unit={m.unit} height={144} />
         </section>
         <section className="card">
           <div className="card-head">

@@ -179,6 +179,7 @@ export function WeekBars({
   values,
   weekStarts,
   format,
+  axisFormat = format,
   detail,
   unit,
   height = 176,
@@ -186,6 +187,8 @@ export function WeekBars({
   values: number[];
   weekStarts: string[];
   format: (n: number) => string;
+  /** Grid labels, when they read better rounder than the bar values (e.g. whole dollars). */
+  axisFormat?: (n: number) => string;
   detail?: (week: number) => ReactNode;
   unit: string;
   height?: number;
@@ -199,7 +202,7 @@ export function WeekBars({
       <div className="week-bars" style={{ height }} role="img" aria-label={`${unit} per week: ${values.map((v, i) => `week of ${week(i)} ${format(v)}`).join(', ')}`}>
         {[1, 0.5].map((f) => (
           <div key={f} className="gridline" style={{ bottom: `${f * 100}%` }}>
-            <span>{format(top * f)}</span>
+            <span>{axisFormat(top * f)}</span>
           </div>
         ))}
         {values.map((v, i) => (

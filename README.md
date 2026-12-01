@@ -96,7 +96,8 @@ Environment variables: `PORT` (default `4310`), `PROJECT_ROOT`, `TRACKER_DATA_DI
   Code's session transcripts on this machine: totals split into input, cache write, cache read
   and output, the cost of each, tokens or cost per week for the last 26 weeks, usage by model,
   the largest sessions, and usage that ran outside any tracked project. Each project also
-  gets a *Token usage* tab with its weekly chart, cost breakdown and session list.
+  gets a *Token usage* tab with its weekly chart, cost breakdown and session list. See the
+  [screenshot](#how-token-usage-is-counted).
 - **Settings.** Root, depth, refresh interval, exclusions and thresholds. Also shows the
   discovery report (every folder: tracked or skipped, and why), the parsing rules, and your
   local data.
@@ -202,6 +203,10 @@ unhealthy.
 - there are unpushed commits.
 
 ## How token usage is counted
+
+![The Token usage page: tokens and estimated cost split by type, sessions and API calls, estimated cost per week for 26 weeks, and projects ranked by cost](docs/usage.png)
+
+*The Token usage page on made-up projects and sessions, showing estimated cost.*
 
 Claude Code writes one JSONL transcript per session, plus one per subagent, under
 `~/.claude/projects`. Every API response in it records its token usage, the model, the time and
