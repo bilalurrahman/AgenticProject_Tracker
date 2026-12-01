@@ -20,6 +20,7 @@ import { readText } from './scanner/fswalk.ts';
 import { SECTION_RULES } from './scanner/extract.ts';
 import { log } from './logger.ts';
 import { DATA_DIR } from './paths.ts';
+import { getUsage, resetUsage } from './usage.ts';
 
 export interface Scheduler {
   nextScanAt(): string | undefined;
@@ -80,6 +81,14 @@ export function apiRouter(scheduler: Scheduler): express.Router {
     }),
   );
 
+  r.get(
+    '/usage',
+    wrap(async (_req, res) => {
+      const snap = await getSnapshot();
+      res.json(await getUsage(snap.projects, snap.rootDir));
+    }),
+  );
+
   r.get('/settings', (_req, res) => {
     res.json({
       settings: getSettings(),
@@ -98,10 +107,11 @@ export function apiRouter(scheduler: Scheduler): express.Router {
       const body = (req.body ?? {}) as Partial<Settings>;
       const before = getSettings();
       const patch: Partial<Settings> = {};
-      for (const k of ['rootDir', 'scanDepth', 'excludeDirs', 'docExcludeDirs', 'excludeProjects', 'maxDocBytes', 'autoRefreshMinutes', 'thresholds'] as const) {
+      for (const k of ['rootDir', 'scanDepth', 'excludeDirs', 'docExcludeDirs', 'excludeProjects', 'maxDocBytes', 'autoRefreshMinutes', 'thresholds', 'usage'] as const) {
         if (body[k] !== undefined) (patch as Record<string, unknown>)[k] = body[k];
       }
       const next = updateSettings(patch);
+      if (next.usage.transcriptsDir !== before.usage.transcriptsDir) resetUsage();
       logActivity({ kind: 'dashboard', title: 'Settings updated' });
       const needsScan =
         next.rootDir !== before.rootDir ||

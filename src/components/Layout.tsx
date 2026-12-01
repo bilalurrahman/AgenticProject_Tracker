@@ -4,6 +4,7 @@ import {
   Activity,
   CheckCircle2,
   FolderKanban,
+  Gauge,
   HeartPulse,
   LayoutDashboard,
   ListChecks,
@@ -34,6 +35,7 @@ const NAV = [
   { to: '/roadmaps', label: 'Roadmaps', icon: Map },
   { to: '/health', label: 'Project health', icon: HeartPulse },
   { to: '/activity', label: 'Activity', icon: Activity },
+  { to: '/usage', label: 'Token usage', icon: Gauge },
 ];
 
 const TITLES: Record<string, string> = {
@@ -44,6 +46,7 @@ const TITLES: Record<string, string> = {
   roadmaps: 'Roadmaps',
   health: 'Project health',
   activity: 'Activity',
+  usage: 'Token usage',
   settings: 'Settings',
 };
 

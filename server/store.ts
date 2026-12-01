@@ -25,11 +25,11 @@ export function readJson<T>(name: string, fallback: T): T {
   }
 }
 
-export function writeJson(name: string, data: unknown): void {
+export function writeJson(name: string, data: unknown, pretty = true): void {
   const file = path.join(DATA_DIR, name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  fs.writeFileSync(tmp, pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data), 'utf8');
   fs.renameSync(tmp, file);
 }
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Project } from '../../shared/types';
 import { projectTitle } from '../lib/format';
@@ -160,6 +161,72 @@ export function CommitHeatmap({ projects }: { projects: Project[] }) {
 
 function FragmentRow({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
+}
+
+/** Round up to 1, 2, 2.5 or 5 times a power of ten, so grid labels read cleanly. */
+function niceCeil(n: number): number {
+  if (n <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(n));
+  const m = n / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+
+/**
+ * Weekly totals as bars, oldest to newest, on a muted grid. Past weeks are a neutral step and the
+ * current week carries the accent. Each whole column is a hover target with the exact figure.
+ */
+export function WeekBars({
+  values,
+  weekStarts,
+  format,
+  detail,
+  unit,
+  height = 176,
+}: {
+  values: number[];
+  weekStarts: string[];
+  format: (n: number) => string;
+  detail?: (week: number) => ReactNode;
+  unit: string;
+  height?: number;
+}) {
+  const tip = useTip();
+  const top = niceCeil(Math.max(1, ...values));
+  const last = values.length - 1;
+  const week = (i: number) => new Date(weekStarts[i]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return (
+    <div className="week-chart">
+      <div className="week-bars" style={{ height }} role="img" aria-label={`${unit} per week: ${values.map((v, i) => `week of ${week(i)} ${format(v)}`).join(', ')}`}>
+        {[1, 0.5].map((f) => (
+          <div key={f} className="gridline" style={{ bottom: `${f * 100}%` }}>
+            <span>{format(top * f)}</span>
+          </div>
+        ))}
+        {values.map((v, i) => (
+          <div
+            key={i}
+            className="hit"
+            {...tip(
+              <span>
+                <b>Week of {week(i)}</b>
+                {i === last ? ' (this week)' : ''}
+                <br />
+                {format(v)} {unit}
+                {detail?.(i)}
+              </span>,
+            )}
+          >
+            <i style={{ height: v === 0 ? 2 : `max(3px, ${(v / top) * 100}%)`, background: v === 0 ? 'var(--track)' : i === last ? 'var(--accent)' : 'var(--np-progress)' }} />
+          </div>
+        ))}
+      </div>
+      <div className="week-axis" aria-hidden>
+        {values.map((_, i) => (
+          <span key={i}>{i % 4 === 0 ? week(i) : ''}</span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /**

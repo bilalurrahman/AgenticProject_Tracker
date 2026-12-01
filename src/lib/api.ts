@@ -1,4 +1,4 @@
-import type { MetaInfo, Settings, Snapshot, WritebackPreview } from '../../shared/types';
+import type { MetaInfo, Settings, Snapshot, UsageReport, WritebackPreview } from '../../shared/types';
 
 export class ApiError extends Error {
   constructor(
@@ -45,6 +45,7 @@ export const api = {
   meta: () => call<MetaInfo>('GET', '/api/meta'),
   snapshot: () => call<Snapshot>('GET', '/api/snapshot'),
   refresh: (projectId?: string) => call<Snapshot>('POST', '/api/refresh', projectId ? { projectId } : {}),
+  usage: () => call<UsageReport>('GET', '/api/usage'),
   settings: () => call<SettingsPayload>('GET', '/api/settings'),
   saveSettings: (patch: Partial<Settings>) => call<{ settings: Settings; snapshot: Snapshot }>('PUT', '/api/settings', patch),
   projectOverride: (id: string, patch: Record<string, unknown>) => call<Snapshot>('PUT', `/api/projects/${encodeURIComponent(id)}/override`, patch),

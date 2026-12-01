@@ -6,6 +6,7 @@ import {
   BookOpen,
   EyeOff,
   FileText,
+  Gauge,
   GitBranch,
   GitCommitHorizontal,
   Info,
@@ -39,8 +40,9 @@ import { ProgressRing, Sparkline } from '../components/charts';
 import { KanbanBoard } from '../components/Kanban';
 import { TaskMiniList, TaskTable, useTaskFilters } from '../components/tasks';
 import { Empty, GitChip, HealthBadge, NotDocumented, ProgressBar, SegmentedBar, Stat, StackChips } from '../components/ui';
+import { ProjectUsageTab, UsageStat } from './Usage';
 
-type Tab = 'overview' | 'tasks' | 'roadmap' | 'git' | 'docs';
+type Tab = 'overview' | 'tasks' | 'roadmap' | 'git' | 'docs' | 'usage';
 
 export function ProjectDetailPage() {
   const { id } = useParams();
@@ -68,6 +70,7 @@ export function ProjectDetailPage() {
     { key: 'roadmap', label: 'Roadmap', icon: MapIcon, n: p.milestones.length },
     { key: 'git', label: 'Git', icon: GitBranch },
     { key: 'docs', label: 'Documentation', icon: BookOpen, n: p.docs.length },
+    { key: 'usage', label: 'Token usage', icon: Gauge },
   ];
 
   return (
@@ -90,6 +93,7 @@ export function ProjectDetailPage() {
       {tab === 'roadmap' && <RoadmapTab p={p} />}
       {tab === 'git' && <GitTab p={p} />}
       {tab === 'docs' && <DocsTab p={p} />}
+      {tab === 'usage' && <ProjectUsageTab projectId={p.id} />}
     </div>
   );
 }
@@ -128,6 +132,7 @@ function ProjectHeader({ p, open, onRescan, refreshing }: { p: Project; open: nu
             <Stat label="Type" value={p.type} sub={<span title={p.typeReason}>detected</span>} />
             <Stat label="Last activity" value={relTime(p.lastActivity)} sub={p.lastActivity ? `${fmtDate(p.lastActivity)} · ${p.lastActivitySource === 'git' ? 'Git' : 'file dates'}` : 'Unknown'} />
             <Stat label="Open tasks" value={open} sub={`${p.counts.blocked} blocked`} />
+            <UsageStat projectId={p.id} />
             <Stat label="Last commit" value={g.lastCommit ? <span className="ellipsis" style={{ maxWidth: 'min(320px, 62vw)', display: 'inline-block', verticalAlign: 'bottom' }} title={g.lastCommit.subject}>{g.lastCommit.subject}</span> : g.isRepo ? '—' : 'Not a Git repository'} sub={g.lastCommit ? `${g.lastCommit.hash.slice(0, 8)} · ${fmtDate(g.lastCommit.date, true)}` : undefined} />
           </div>
         </div>

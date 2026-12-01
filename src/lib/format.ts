@@ -79,6 +79,20 @@ export function fmtDate(iso?: string, withTime = false): string {
   return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
 }
 
+const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** Token counts, compact and in one format everywhere: 12.4B, 345.6M, 12.3K, 950. */
+export function fmtTokens(n: number): string {
+  return n < 1000 ? String(n) : COMPACT.format(n);
+}
+
+/** The share of a whole as a whole percent, with "<1%" for small non-zero parts. */
+export function fmtShare(part: number, whole: number): string {
+  if (!whole || !part) return '0%';
+  const p = (part / whole) * 100;
+  return p < 1 ? '<1%' : `${Math.round(p)}%`;
+}
+
 export function fmtNum(n: number): string {
   if (n >= 10000) return `${(n / 1000).toFixed(1)}K`;
   return n.toLocaleString();

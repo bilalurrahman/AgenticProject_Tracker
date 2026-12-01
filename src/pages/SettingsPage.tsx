@@ -52,6 +52,7 @@ export function SettingsPage() {
           autoRefreshMinutes: draft.autoRefreshMinutes,
           maxDocBytes: draft.maxDocBytes,
           thresholds: draft.thresholds,
+          usage: draft.usage,
           excludeDirs: split(lists.excludeDirs),
           docExcludeDirs: split(lists.docExcludeDirs),
           excludeProjects: split(lists.excludeProjects),
@@ -85,7 +86,7 @@ export function SettingsPage() {
         <div className="form-row">
           <label>
             Projects root
-            <div className="help">Every file read is confined to this folder (path traversal and links outside it are refused).</div>
+            <div className="help">Every project file read is confined to this folder (path traversal and links outside it are refused).</div>
           </label>
           <input className="input mono" value={draft.rootDir} onChange={(e) => setDraft({ ...draft, rootDir: e.target.value })} aria-label="Projects root" />
         </div>
@@ -126,6 +127,33 @@ export function SettingsPage() {
             <div className="help">Relative paths under the root, e.g. <span className="mono">Apps</span> or <span className="mono">ClientWork/legacy-backend</span>.</div>
           </label>
           <textarea className="input mono" rows={3} value={lists.excludeProjects} onChange={(e) => setLists({ ...lists, excludeProjects: e.target.value })} />
+        </div>
+      </section>
+
+      <section className="card" id="usage">
+        <div className="card-head">
+          <h3>Token usage</h3>
+        </div>
+        <div className="form-row">
+          <label>
+            Read Claude Code transcripts
+            <div className="help">Counts tokens per project from Claude Code's session files. Read-only. Only counts, models, times and session titles are kept; message text is not.</div>
+          </label>
+          <div className="seg" style={{ justifySelf: 'start' }}>
+            <button className={draft.usage.enabled ? 'on' : ''} onClick={() => setDraft({ ...draft, usage: { ...draft.usage, enabled: true } })}>
+              On
+            </button>
+            <button className={draft.usage.enabled ? '' : 'on'} onClick={() => setDraft({ ...draft, usage: { ...draft.usage, enabled: false } })}>
+              Off
+            </button>
+          </div>
+        </div>
+        <div className="form-row">
+          <label>
+            Transcripts folder
+            <div className="help">Claude Code writes one file per session here. It is the only folder outside the projects root that the dashboard reads.</div>
+          </label>
+          <input className="input mono" value={draft.usage.transcriptsDir} onChange={(e) => setDraft({ ...draft, usage: { ...draft.usage, transcriptsDir: e.target.value } })} aria-label="Transcripts folder" />
         </div>
       </section>
 

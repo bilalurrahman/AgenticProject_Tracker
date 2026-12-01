@@ -19,33 +19,8 @@ import {
 import { RANK_PARTS, RankedProgress, Sparkline } from '../components/charts';
 import { TaskMiniList } from '../components/tasks';
 import { Empty, HealthBadge, LastActivity, ProgressBar, SegmentedBar } from '../components/ui';
+import { LedgerGroup, ShareRows } from '../components/summary';
 import { useTip } from '../components/Tip';
-
-interface Figure {
-  label: string;
-  value: number;
-  foot: string;
-  to: string;
-}
-
-/** One labelled row of summary figures. Every figure opens the matching filtered list. */
-function LedgerGroup({ caption, figures }: { caption: string; figures: Figure[] }) {
-  const nav = useNavigate();
-  return (
-    <div className="ledger-group">
-      <div className="ledger-caption">{caption}</div>
-      <div className="ledger-cells">
-        {figures.map((f) => (
-          <button key={f.label} className="ledger-cell" onClick={() => nav(f.to)} title={`Open ${caption.toLowerCase()}: ${f.label.toLowerCase()}`}>
-            <span className="label">{f.label}</span>
-            <span className="value">{f.value.toLocaleString()}</span>
-            <span className="foot">{f.foot}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export function DashboardPage() {
   const { projects, tasks, snapshot } = useStore();
@@ -392,33 +367,6 @@ export function DashboardPage() {
           <TaskMiniList tasks={recentDone} empty="No completed tasks carry a date in their docs" />
         </section>
       </div>
-    </div>
-  );
-}
-
-interface ShareRow {
-  key: string;
-  label: string;
-  value: number;
-  dot?: string;
-  onClick?: () => void;
-}
-
-/** A share drawn as a list: dot, label, a thin neutral bar and the count. */
-function ShareRows({ rows }: { rows: ShareRow[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <div className="col" style={{ gap: 0 }}>
-      {rows.map((r) => (
-        <div key={r.key} className={`share-row${r.onClick ? ' click' : ''}`} onClick={r.onClick} role={r.onClick ? 'button' : undefined}>
-          {r.dot ? <span className="dot" style={{ background: r.dot }} /> : <span />}
-          <span className="name ellipsis">{r.label}</span>
-          <div>{r.value > 0 && <div className="bar" style={{ width: `${(r.value / max) * 100}%` }} />}</div>
-          <span className="num mono" style={{ textAlign: 'right', fontSize: 12 }}>
-            {r.value}
-          </span>
-        </div>
-      ))}
     </div>
   );
 }

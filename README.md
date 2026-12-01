@@ -39,7 +39,7 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `npm test` | Parser, safety, Git-parsing and end-to-end write-back tests (Vitest) |
+| `npm test` | Parser, safety, Git-parsing, token-usage and end-to-end write-back tests (Vitest) |
 | `npm run scan` | Scan from the command line and print an inventory (`-- --json` for everything, `-- --tasks <projectId>` for one project's tasks) |
 | `npm run typecheck` | Type-check the server and the UI |
 
@@ -56,6 +56,7 @@ Most settings are on the **Settings** page and are saved to `data/settings.json`
 | Folders whose docs are ignored | `samples`, `fixtures`, `seed`, `archive`… | Markdown here is reference content, not project status |
 | Excluded projects | none | Relative paths, e.g. `Apps` |
 | Thresholds | see *Status & health* below | All configurable |
+| Token usage | on, reading `~/.claude/projects` | Claude Code's transcripts folder. `CLAUDE_CONFIG_DIR` moves the default |
 
 Environment variables: `PORT` (default `4310`), `PROJECT_ROOT`, `TRACKER_DATA_DIR` (default
 `./data`), `LOG_LEVEL` (`debug` · `info` · `warn` · `error`).
@@ -91,6 +92,11 @@ Environment variables: `PORT` (default `4310`), `PROJECT_ROOT`, `TRACKER_DATA_DI
   fired. Also lists doc-vs-Git discrepancies.
 - **Activity.** A 12-week commit heatmap, plus a timeline of commits, doc updates, dated
   completions and dashboard changes.
+- **Token usage.** Claude Code tokens per project, read from Claude Code's session
+  transcripts on this machine: totals split into input, cache write, cache read and output,
+  tokens per week for the last 26 weeks, usage by model, the largest sessions, and usage that
+  ran outside any tracked project. Each project also gets a *Token usage* tab with its weekly
+  chart and session list.
 - **Settings.** Root, depth, refresh interval, exclusions and thresholds. Also shows the
   discovery report (every folder: tracked or skipped, and why), the parsing rules, and your
   local data.
@@ -195,6 +201,27 @@ unhealthy.
 - every documented task is done but commits continue;
 - there are unpushed commits.
 
+## How token usage is counted
+
+Claude Code writes one JSONL transcript per session, plus one per subagent, under
+`~/.claude/projects`. Every API response in it records its token usage, the model, the time and
+the folder the session ran in.
+
+- **Each response counts once.** One response is written as several records, and early
+  records carry a partial output count, so the largest value of each field is kept.
+  Resumed sessions repeat earlier responses in a new file; those are counted once too.
+- **Sessions include their subagents.** Subagent transcripts carry their parent's session ID.
+- **Usage belongs to the folder the session ran in.** That is the deepest tracked project
+  containing it, or the one project inside a wrapper folder. Anything else is listed by
+  folder, with the reason: outside the projects root, not a tracked project, or a folder
+  above several projects.
+- **Totals include cache reads.** Every request sends the conversation so far again, mostly
+  served from the prompt cache, so cache reads usually make up most of the total. Output
+  tokens are shown on their own.
+- **Fast after the first read.** The first read of a large transcripts folder takes a few
+  seconds. The counts are cached in `data/usage-cache.json`, and later reads only parse
+  what was appended to each transcript.
+
 ## Changing task status, and writing back
 
 - Moving a card or changing a status saves an **override** in `data/state.json`. The
@@ -225,6 +252,10 @@ unhealthy.
   writes, fsmonitor and network access are disabled.
 - **Docs are untrusted.** Documentation is input, not instructions: no command, script or
   link found in a project is ever run or followed.
+- **Token usage is read-only and keeps no message text.** The Claude Code transcripts folder
+  is the only place outside the projects root that is read. Only `.jsonl` files are opened,
+  links and junctions are skipped, and only token counts, model names, times, session IDs,
+  session titles and folders are kept. It can be turned off in Settings.
 - **Local only.** All dashboard data stays in `data/`. No external services, no telemetry.
 
 ## Architecture
@@ -242,6 +273,7 @@ server/                    Node.js + Express (TypeScript, run with tsx)
   scanner/analyze.ts       per-project raw analysis
   scanner/finalize.ts      overrides, status, priority, progress, health, discrepancies
   writeback.ts             previewed, hash-checked checkbox write-back
+  usage.ts                 token usage from Claude Code transcripts (read-only, incremental)
   safety.ts                path containment, Host and CSRF guards
   state.ts, config.ts      dashboard state and settings (JSON in data/)
 shared/types.ts            data model shared by server and UI
@@ -267,6 +299,9 @@ overrides and settings changes re-apply instantly without rereading files.
 - **Large repositories are slower.** Git status on very large repositories, or on OneDrive
   folders that are not synced locally, can slow a scan. Reading a cloud-only Markdown file
   makes OneDrive download it.
+- **Token usage covers Claude Code only.** Other assistants keep their history elsewhere and
+  are not read. Usage goes back only as far as Claude Code keeps its transcripts (see its
+  `cleanupPeriodDays` setting), and a deleted transcript drops out of the totals.
 - **No due dates in the current docs.** The *Overdue* view stays hidden until a doc
   includes a due date (`Due: 2026-12-01` or a *Due* column).
 

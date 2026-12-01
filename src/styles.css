@@ -894,6 +894,11 @@ textarea.input {
 .rank-row:hover {
   background: var(--surface-2);
 }
+/* For a narrow card: the name and the bar share the width, the value takes what it needs. */
+.rank-row.fit {
+  grid-template-columns: minmax(0, 1fr) minmax(48px, 1fr) auto;
+  gap: 12px;
+}
 .rank-bar {
   display: flex;
   height: 8px;
@@ -931,6 +936,77 @@ textarea.input {
   height: 6px;
   border-radius: 2px;
   background: var(--np-progress);
+}
+.share-row.wide {
+  grid-template-columns: 16px minmax(0, 1.5fr) 1fr 56px;
+}
+.ledger-cell.static {
+  cursor: default;
+}
+.ledger-cell.static:hover {
+  background: transparent;
+}
+
+/* ---------- Weekly bars ---------- */
+.week-chart {
+  min-width: 0;
+}
+.week-bars {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  align-items: end;
+  margin-left: 48px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.week-bars .gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed var(--border);
+  pointer-events: none;
+}
+.week-bars .gridline span {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.week-bars .hit {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 4px 4px 0 0;
+  transition: background-color 150ms var(--ease);
+}
+.week-bars .hit:hover {
+  background: var(--surface-2);
+}
+.week-bars .hit > i {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+}
+.week-axis {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 8px 0 0 48px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+}
+.week-axis span {
+  white-space: nowrap;
 }
 
 /* ---------- Lists & tables ---------- */
@@ -1629,7 +1705,8 @@ table.t tbody tr.click:hover td {
   .page-head .right {
     margin-left: 0;
   }
-  .rank-row {
+  .rank-row,
+  .rank-row.fit {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'name value' 'bar bar';
     gap: 8px 12px;

@@ -18,6 +18,7 @@ import { KanbanPage } from './pages/KanbanPage';
 import { RoadmapsPage } from './pages/Roadmaps';
 import { HealthPage } from './pages/Health';
 import { ActivityPage } from './pages/ActivityPage';
+import { UsagePage } from './pages/Usage';
 import { SettingsPage } from './pages/SettingsPage';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -35,6 +36,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="roadmaps" element={<RoadmapsPage />} />
               <Route path="health" element={<HealthPage />} />
               <Route path="activity" element={<ActivityPage />} />
+              <Route path="usage" element={<UsagePage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<DashboardPage />} />
             </Route>

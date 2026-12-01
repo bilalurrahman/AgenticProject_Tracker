@@ -1,6 +1,7 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import type { Settings, Thresholds, ProjectOverride, ProjectStatus, Priority } from '../shared/types.ts';
+import type { Settings, Thresholds, ProjectOverride, ProjectStatus, Priority, UsageSettings } from '../shared/types.ts';
 import { PROJECT_STATUSES, PRIORITIES } from '../shared/types.ts';
 import { APP_DIR } from './paths.ts';
 import { readJson, writeJson } from './store.ts';
@@ -31,6 +32,18 @@ export const DEFAULT_DOC_EXCLUDE_DIRS = [
   'signed-artifacts', '.claude', '.impeccable', '.github', 'archive', 'ckeditor5-41', 'e2e',
 ];
 
+/** Claude Code keeps one JSONL transcript per session here (CLAUDE_CONFIG_DIR moves it). */
+export function defaultTranscriptsDir(): string {
+  const base = process.env.CLAUDE_CONFIG_DIR ? path.resolve(process.env.CLAUDE_CONFIG_DIR) : path.join(os.homedir(), '.claude');
+  return path.join(base, 'projects');
+}
+
+function sanitizeUsage(v: unknown): UsageSettings {
+  const u = (v && typeof v === 'object' ? v : {}) as Partial<UsageSettings>;
+  const dir = typeof u.transcriptsDir === 'string' && u.transcriptsDir.trim() && !u.transcriptsDir.includes('\0') ? path.resolve(u.transcriptsDir.trim()) : defaultTranscriptsDir();
+  return { enabled: typeof u.enabled === 'boolean' ? u.enabled : true, transcriptsDir: dir };
+}
+
 export function defaultSettings(): Settings {
   return {
     // The tracker lives inside the projects root by convention; override in Settings or with
@@ -44,6 +57,7 @@ export function defaultSettings(): Settings {
     autoRefreshMinutes: 15,
     thresholds: { ...DEFAULT_THRESHOLDS },
     projectOverrides: {},
+    usage: { enabled: true, transcriptsDir: defaultTranscriptsDir() },
   };
 }
 
@@ -114,6 +128,7 @@ function sanitize(s: Settings): Settings {
       uncommittedDays: clampInt(t.uncommittedDays, 1, 3650, DEFAULT_THRESHOLDS.uncommittedDays),
     },
     projectOverrides: sanitizeOverrides(s.projectOverrides),
+    usage: sanitizeUsage(s.usage),
   };
 }
 
@@ -125,6 +140,7 @@ export function updateSettings(patch: Partial<Settings>): Settings {
     ...patch,
     thresholds: { ...base.thresholds, ...(patch.thresholds ?? {}) },
     projectOverrides: patch.projectOverrides ?? base.projectOverrides,
+    usage: { ...base.usage, ...(patch.usage ?? {}) },
   });
   if (!fs.existsSync(merged.rootDir) || !fs.statSync(merged.rootDir).isDirectory()) {
     throw new SettingsError(`Root directory does not exist: ${merged.rootDir}`);

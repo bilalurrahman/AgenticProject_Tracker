@@ -285,6 +285,70 @@ export interface Settings {
   autoRefreshMinutes: number;
   thresholds: Thresholds;
   projectOverrides: Record<string, ProjectOverride>;
+  usage: UsageSettings;
+}
+
+/** Where token usage is read from. A separate, read-only source outside the projects root. */
+export interface UsageSettings {
+  enabled: boolean;
+  /** Claude Code's session transcripts folder (default ~/.claude/projects). */
+  transcriptsDir: string;
+}
+
+export interface TokenCounts {
+  /** Uncached input tokens. */
+  input: number;
+  /** Input written to the prompt cache. */
+  cacheWrite: number;
+  /** Input served from the prompt cache (context reused from earlier turns). */
+  cacheRead: number;
+  output: number;
+  total: number;
+}
+
+export interface ModelUsage extends TokenCounts {
+  model: string;
+  calls: number;
+}
+
+export interface SessionUsage extends TokenCounts {
+  id: string;
+  title?: string;
+  calls: number;
+  firstAt: string;
+  lastAt: string;
+  models: string[];
+}
+
+/** Token usage for one project, or for one folder that could not be tied to a project. */
+export interface UsageBucket extends TokenCounts {
+  key: string;
+  projectId?: string;
+  label: string;
+  /** Set when usage could not be tied to a project, saying why. */
+  reason?: string;
+  calls: number;
+  sessions: number;
+  firstAt?: string;
+  lastAt?: string;
+  /** Total tokens per week, oldest first; aligned with UsageReport.weekStarts. */
+  weeks: number[];
+  models: ModelUsage[];
+  sessionList: SessionUsage[];
+}
+
+export interface UsageReport {
+  enabled: boolean;
+  source: string;
+  found: boolean;
+  files: number;
+  generatedAt: string;
+  durationMs: number;
+  weekStarts: string[];
+  totals: UsageBucket;
+  /** Projects first (largest total first), then usage outside any tracked project. */
+  buckets: UsageBucket[];
+  error?: string;
 }
 
 export interface LocalTask {

@@ -5,6 +5,7 @@ import { apiRouter, type Scheduler } from './routes.ts';
 import { csrfGuard, hostGuard } from './safety.ts';
 import { getSettings } from './config.ts';
 import { getSnapshot, scanAll } from './portfolio.ts';
+import { getUsage } from './usage.ts';
 import { ensureDataDir } from './store.ts';
 import { gitAvailable } from './scanner/git.ts';
 import { log } from './logger.ts';
@@ -66,8 +67,11 @@ const server = app.listen(PORT, HOST, async () => {
   const git = await gitAvailable();
   if (!git) log.warn('git was not found on PATH — Git information will be unavailable');
   else log.info(`Using ${git}`);
-  // Warm the cache (cached scan if present, else a first scan) without blocking startup.
-  getSnapshot().catch((e) => log.error('Initial scan failed', e));
+  // Warm the caches (cached scan if present, else a first scan, then token usage) without
+  // blocking startup.
+  getSnapshot()
+    .then((s) => getUsage(s.projects, s.rootDir))
+    .catch((e) => log.error('Initial scan failed', e));
 });
 
 server.on('error', (err: NodeJS.ErrnoException) => {
