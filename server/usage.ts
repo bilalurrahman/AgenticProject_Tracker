@@ -18,13 +18,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ModelUsage, Project, SessionUsage, UsageBucket, UsageReport } from '../shared/types.ts';
+import type { CostParts, ModelUsage, Project, SessionUsage, UsageBucket, UsageReport } from '../shared/types.ts';
 import { getSettings } from './config.ts';
 import { readJson, writeJson } from './store.ts';
 import { log } from './logger.ts';
+import { PRICES_AS_OF, PRICES_SOURCE, callCost, sumParts } from './pricing.ts';
 
 const CACHE_FILE = 'usage-cache.json';
-const CACHE_VERSION = 1;
+// 2: calls also keep the 1-hour cache-write share, fast mode, US-only routing and web searches.
+const CACHE_VERSION = 2;
 /** Half a year of weekly totals. */
 export const USAGE_WEEKS = 26;
 const WEEK = 7 * 86400_000;
@@ -43,8 +45,16 @@ export interface Call {
   session: string;
   input: number;
   cacheWrite: number;
+  /** The part of cacheWrite written to the 1-hour cache (priced at 2x input, not 1.25x). */
+  cw1h: number;
   cacheRead: number;
   output: number;
+  /** Fast mode (twice the standard price). */
+  fast: boolean;
+  /** US-only inference (1.1x the price). */
+  us: boolean;
+  /** Web searches the response ran. */
+  searches: number;
 }
 
 interface Titles {
@@ -85,8 +95,13 @@ export class TranscriptReader {
       session: typeof r.sessionId === 'string' ? r.sessionId.slice(0, 80) : '',
       input: count(u.input_tokens),
       cacheWrite: count(u.cache_creation_input_tokens),
+      // Without the breakdown, writes are taken as 5-minute ones (the API's default lifetime).
+      cw1h: count(u.cache_creation?.ephemeral_1h_input_tokens),
       cacheRead: count(u.cache_read_input_tokens),
       output: count(u.output_tokens),
+      fast: u.speed === 'fast',
+      us: u.inference_geo === 'us',
+      searches: count(u.server_tool_use?.web_search_requests),
     };
     if (c.input + c.cacheWrite + c.cacheRead + c.output === 0) return;
     mergeCall(this.calls, c, false);
@@ -122,8 +137,12 @@ function mergeCall(map: Map<string, Call>, c: Call, copy: boolean): void {
   }
   e.input = Math.max(e.input, c.input);
   e.cacheWrite = Math.max(e.cacheWrite, c.cacheWrite);
+  e.cw1h = Math.max(e.cw1h, c.cw1h);
   e.cacheRead = Math.max(e.cacheRead, c.cacheRead);
   e.output = Math.max(e.output, c.output);
+  e.searches = Math.max(e.searches, c.searches);
+  e.fast ||= c.fast;
+  e.us ||= c.us;
   if (c.t < e.t) e.t = c.t;
 }
 
@@ -243,18 +262,18 @@ function rollUp(byCwd: Map<string, Attribution>): void {
 // ---------------------------------------------------------------------------------------------
 // Aggregation.
 
+const zeroCounts = () => ({ input: 0, cacheWrite: 0, cacheRead: 0, output: 0, total: 0, cost: 0, unpricedCalls: 0 });
+
 function bucket(key: string, label: string, extra: Partial<UsageBucket> = {}): UsageBucket {
   return {
     key,
     label,
-    input: 0,
-    cacheWrite: 0,
-    cacheRead: 0,
-    output: 0,
-    total: 0,
+    ...zeroCounts(),
     calls: 0,
     sessions: 0,
     weeks: new Array(USAGE_WEEKS).fill(0),
+    costWeeks: new Array(USAGE_WEEKS).fill(0),
+    costParts: { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, other: 0 },
     models: [],
     sessionList: [],
     ...extra,
@@ -267,37 +286,42 @@ interface Work {
   sessions: Map<string, SessionUsage & { modelSet: Set<string> }>;
 }
 
-function add(w: Work, c: Call, week: number): void {
+type Counts = ReturnType<typeof zeroCounts>;
+
+function tally(x: Counts, c: Call, total: number, cost: number | null): void {
+  x.input += c.input;
+  x.cacheWrite += c.cacheWrite;
+  x.cacheRead += c.cacheRead;
+  x.output += c.output;
+  x.total += total;
+  if (cost === null) x.unpricedCalls++;
+  else x.cost += cost;
+}
+
+function add(w: Work, c: Call, week: number, parts: CostParts | null): void {
   const total = c.input + c.cacheWrite + c.cacheRead + c.output;
+  const cost = parts ? sumParts(parts) : null;
   const b = w.b;
-  b.input += c.input;
-  b.cacheWrite += c.cacheWrite;
-  b.cacheRead += c.cacheRead;
-  b.output += c.output;
-  b.total += total;
+  tally(b, c, total, cost);
   b.calls++;
-  if (week >= 0) b.weeks[week] += total;
+  if (week >= 0) {
+    b.weeks[week] += total;
+    if (cost) b.costWeeks[week] += cost;
+  }
+  if (parts) for (const k of Object.keys(parts) as (keyof CostParts)[]) b.costParts[k] += parts[k];
   const iso = new Date(c.t).toISOString();
   if (!b.firstAt || iso < b.firstAt) b.firstAt = iso;
   if (!b.lastAt || iso > b.lastAt) b.lastAt = iso;
 
   let m = w.models.get(c.model);
-  if (!m) w.models.set(c.model, (m = { model: c.model, input: 0, cacheWrite: 0, cacheRead: 0, output: 0, total: 0, calls: 0 }));
-  m.input += c.input;
-  m.cacheWrite += c.cacheWrite;
-  m.cacheRead += c.cacheRead;
-  m.output += c.output;
-  m.total += total;
+  if (!m) w.models.set(c.model, (m = { model: c.model, ...zeroCounts(), calls: 0 }));
+  tally(m, c, total, cost);
   m.calls++;
 
   const sid = c.session || 'unknown';
   let s = w.sessions.get(sid);
-  if (!s) w.sessions.set(sid, (s = { id: sid, input: 0, cacheWrite: 0, cacheRead: 0, output: 0, total: 0, calls: 0, firstAt: iso, lastAt: iso, models: [], modelSet: new Set() }));
-  s.input += c.input;
-  s.cacheWrite += c.cacheWrite;
-  s.cacheRead += c.cacheRead;
-  s.output += c.output;
-  s.total += total;
+  if (!s) w.sessions.set(sid, (s = { id: sid, ...zeroCounts(), calls: 0, firstAt: iso, lastAt: iso, models: [], modelSet: new Set() }));
+  tally(s, c, total, cost);
   s.calls++;
   if (iso < s.firstAt) s.firstAt = iso;
   if (iso > s.lastAt) s.lastAt = iso;
@@ -317,17 +341,18 @@ function finish(w: Work, titles: Map<string, Titles>): UsageBucket {
   return b;
 }
 
-/** Turn de-duplicated calls into per-project buckets. Exported for tests. */
+/** Turn de-duplicated calls into per-project buckets, with estimated cost. Exported for tests. */
 export function aggregate(
   calls: Iterable<Call>,
   titles: Map<string, Titles>,
   projects: ProjectPath[],
   rootDir: string,
   now = Date.now(),
-): Pick<UsageReport, 'weekStarts' | 'totals' | 'buckets'> {
+): Pick<UsageReport, 'weekStarts' | 'totals' | 'buckets'> & { unpricedModels: string[] } {
   const weekStarts = Array.from({ length: USAGE_WEEKS }, (_, i) => new Date(now - (USAGE_WEEKS - i) * WEEK).toISOString());
   const totals: Work = { b: bucket('all', 'All usage'), models: new Map(), sessions: new Map() };
   const works = new Map<string, Work>();
+  const unpriced = new Set<string>();
   const list = [...calls];
   const where = new Map<string, Attribution>();
   for (const c of list) if (!where.has(c.cwd)) where.set(c.cwd, attributeFolder(c.cwd, projects, rootDir));
@@ -338,12 +363,14 @@ export function aggregate(
     if (!w) works.set(a.key, (w = { b: bucket(a.key, a.label, { projectId: a.projectId, reason: a.reason }), models: new Map(), sessions: new Map() }));
     const age = Math.floor((now - c.t) / WEEK);
     const week = age >= 0 && age < USAGE_WEEKS ? USAGE_WEEKS - 1 - age : -1;
-    add(w, c, week);
-    add(totals, c, week);
+    const parts = callCost(c);
+    if (!parts) unpriced.add(c.model);
+    add(w, c, week, parts);
+    add(totals, c, week, parts);
   }
   const buckets = [...works.values()].map((w) => finish(w, titles));
   buckets.sort((x, y) => Number(!!x.reason) - Number(!!y.reason) || y.total - x.total);
-  return { weekStarts, totals: finish(totals, titles), buckets };
+  return { weekStarts, totals: finish(totals, titles), buckets, unpricedModels: [...unpriced].sort() };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -364,7 +391,8 @@ interface StoredFile {
   m: string[];
   d: string[];
   s: string[];
-  c: [string, number, number, number, number, number, number, number, number][];
+  /** key, time, model, cwd, session, input, cacheWrite, cacheRead, output, cw1h, flags (1 fast, 2 us), searches */
+  c: [string, number, number, number, number, number, number, number, number, number, number, number][];
   titles: Record<string, Titles>;
 }
 
@@ -381,14 +409,17 @@ function encode(e: FileEntry): StoredFile {
     if (i === undefined) t.set(v, (i = t.size));
     return i;
   };
-  const c = [...e.reader.calls.values()].map((x) => [x.key, x.t, idx(tables.m, x.model), idx(tables.d, x.cwd), idx(tables.s, x.session), x.input, x.cacheWrite, x.cacheRead, x.output] as StoredFile['c'][number]);
+  const c = [...e.reader.calls.values()].map(
+    (x) =>
+      [x.key, x.t, idx(tables.m, x.model), idx(tables.d, x.cwd), idx(tables.s, x.session), x.input, x.cacheWrite, x.cacheRead, x.output, x.cw1h, (x.fast ? 1 : 0) | (x.us ? 2 : 0), x.searches] as StoredFile['c'][number],
+  );
   return { size: e.size, mtimeMs: e.mtimeMs, consumed: e.consumed, m: [...tables.m.keys()], d: [...tables.d.keys()], s: [...tables.s.keys()], c, titles: Object.fromEntries(e.reader.titles) };
 }
 
 function decode(s: StoredFile): FileEntry {
   const reader = new TranscriptReader();
-  for (const [key, t, mi, di, si, input, cacheWrite, cacheRead, output] of s.c) {
-    reader.calls.set(key, { key, t, model: s.m[mi], cwd: s.d[di], session: s.s[si], input, cacheWrite, cacheRead, output });
+  for (const [key, t, mi, di, si, input, cacheWrite, cacheRead, output, cw1h, flags, searches] of s.c) {
+    reader.calls.set(key, { key, t, model: s.m[mi], cwd: s.d[di], session: s.s[si], input, cacheWrite, cacheRead, output, cw1h, fast: (flags & 1) !== 0, us: (flags & 2) !== 0, searches });
   }
   for (const [id, t] of Object.entries(s.titles ?? {})) reader.titles.set(id, t);
   return { size: s.size, mtimeMs: s.mtimeMs, consumed: s.consumed, reader };
@@ -490,6 +521,10 @@ function projectPaths(projects: Project[], rootDir: string): ProjectPath[] {
   return projects.map((p) => ({ id: p.id, name: p.name, abs: path.join(rootDir, p.relPath) }));
 }
 
+function withPricing({ unpricedModels, ...r }: ReturnType<typeof aggregate>): Pick<UsageReport, 'weekStarts' | 'totals' | 'buckets' | 'pricing'> {
+  return { ...r, pricing: { asOf: PRICES_AS_OF, source: PRICES_SOURCE, unpricedModels } };
+}
+
 /** Current token usage, attributed to the given projects. Concurrent calls share one read. */
 export function getUsage(projects: Project[], rootDir: string): Promise<UsageReport> {
   if (inflight) return inflight;
@@ -497,7 +532,7 @@ export function getUsage(projects: Project[], rootDir: string): Promise<UsageRep
     const t0 = Date.now();
     const { enabled, transcriptsDir } = getSettings().usage;
     const base = { enabled, source: transcriptsDir, generatedAt: new Date().toISOString() };
-    const empty = aggregate([], new Map(), [], rootDir);
+    const empty = withPricing(aggregate([], new Map(), [], rootDir));
     if (!enabled) return { ...base, found: false, files: 0, durationMs: 0, ...empty };
     if (!fs.existsSync(transcriptsDir) || !fs.statSync(transcriptsDir).isDirectory()) {
       return { ...base, found: false, files: 0, durationMs: Date.now() - t0, ...empty };
@@ -513,7 +548,7 @@ export function getUsage(projects: Project[], rootDir: string): Promise<UsageRep
       for (const c of e.reader.calls.values()) mergeCall(all, c, true);
       for (const [id, t] of e.reader.titles) titles.set(id, { ...titles.get(id), ...t });
     }
-    const report = aggregate(all.values(), titles, projectPaths(projects, rootDir), rootDir);
+    const report = withPricing(aggregate(all.values(), titles, projectPaths(projects, rootDir), rootDir));
     const durationMs = Date.now() - t0;
     if (durationMs > 2000) log.info(`Token usage read in ${durationMs} ms (${count} transcripts, ${all.size} API calls)`);
     return { ...base, found: true, files: count, durationMs, ...report };

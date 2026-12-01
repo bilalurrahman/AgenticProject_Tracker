@@ -1,18 +1,38 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
-import type { SessionUsage, UsageBucket, UsageReport } from '../../shared/types';
+import type { SessionUsage, TokenCounts, UsageBucket, UsageReport } from '../../shared/types';
 import { useStore } from '../lib/store';
-import { useUsage } from '../lib/usage';
-import { fmtDate, fmtShare, fmtTokens, relTime } from '../lib/format';
+import { useUsage, useUsageMetric, type UsageMetric } from '../lib/usage';
+import { fmtDate, fmtShare, fmtTokens, fmtUSD, relTime } from '../lib/format';
 import { WeekBars } from '../components/charts';
 import { LedgerGroup, ShareRows, type Figure } from '../components/summary';
 import { Empty, Stat } from '../components/ui';
 import { useTip } from '../components/Tip';
 
 const exact = (n: number) => `${n.toLocaleString()} tokens`;
+const exactUSD = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} at API list prices`;
 const sessionName = (s: SessionUsage) => s.title ?? `Session ${s.id.slice(0, 8)}`;
 const usageLink = (projectId: string) => `/projects/${encodeURIComponent(projectId)}?tab=usage`;
+
+/** The value a metric reads from any token count, how to print it, and its hover text. */
+function measure(metric: UsageMetric) {
+  return metric === 'cost'
+    ? { of: (x: TokenCounts) => x.cost, weeks: (b: UsageBucket) => b.costWeeks, fmt: fmtUSD, exact: exactUSD, unit: 'estimated' }
+    : { of: (x: TokenCounts) => x.total, weeks: (b: UsageBucket) => b.weeks, fmt: fmtTokens, exact, unit: 'tokens' };
+}
+
+function MetricToggle({ metric, onChange }: { metric: UsageMetric; onChange: (m: UsageMetric) => void }) {
+  return (
+    <div className="seg" aria-label="Show tokens or estimated cost">
+      {(['tokens', 'cost'] as const).map((m) => (
+        <button key={m} className={metric === m ? 'on' : ''} aria-pressed={metric === m} onClick={() => onChange(m)}>
+          {m === 'tokens' ? 'Tokens' : 'Cost'}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** The five token figures for a bucket, as one ledger row. */
 function tokenFigures(b: UsageBucket, whole?: UsageBucket): Figure[] {
@@ -25,11 +45,39 @@ function tokenFigures(b: UsageBucket, whole?: UsageBucket): Figure[] {
   ];
 }
 
+/** The estimated cost of a bucket and where it went, as one ledger row. */
+function costFigures(b: UsageBucket, last: Figure): Figure[] {
+  const part = (label: string, v: number, foot?: string): Figure => ({ label, value: fmtUSD(v), title: exactUSD(v), foot: foot ?? `${fmtShare(v, b.cost)} of the cost` });
+  return [
+    { label: 'Estimated', value: fmtUSD(b.cost), title: exactUSD(b.cost), foot: 'At API list prices' },
+    part('Cache read', b.costParts.cacheRead),
+    part('Cache write', b.costParts.cacheWrite),
+    part('Output', b.costParts.output),
+    last,
+  ];
+}
+
 function weekChange(weeks: number[]): string {
   const [prev, cur] = weeks.slice(-2);
   if (!prev) return cur ? 'None the week before' : 'None this week or last';
   const pct = Math.round(((cur - prev) / prev) * 100);
   return `${pct > 0 ? '+' : ''}${pct}% vs last week`;
+}
+
+/** How the cost is estimated, and what it is not. */
+function PricingNote({ report }: { report: UsageReport }) {
+  const { asOf, source, unpricedModels } = report.pricing;
+  return (
+    <p className="muted tiny" style={{ margin: 0 }}>
+      Costs are estimates at Anthropic API list prices as of {fmtDate(asOf)} (
+      <a href={source} target="_blank" rel="noreferrer">
+        pricing
+      </a>
+      ), using each model's rates for input, 5-minute and 1-hour cache writes, cache reads and output. On a Claude Pro or Max plan you are not billed per token: this is what the same usage
+      would cost on the API.
+      {unpricedModels.length > 0 && ` No price is known for ${unpricedModels.join(', ')}; those calls are left out of the cost.`}
+    </p>
+  );
 }
 
 /** Shown in place of the page while usage cannot be displayed. */
@@ -55,33 +103,37 @@ function UsageState({ report, error }: { report: UsageReport | null; error: stri
 
 export function UsagePage() {
   const { report, error, reload, reloading } = useUsage();
+  const [metric, setMetric] = useUsageMetric();
   const { projects } = useStore();
   const nav = useNavigate();
   const tip = useTip();
+  const m = measure(metric);
 
   const view = useMemo(() => {
     if (!report?.found) return null;
-    const projectRows = report.buckets.filter((b) => b.projectId);
+    const projectRows = report.buckets.filter((b) => b.projectId).sort((a, b) => m.of(b) - m.of(a));
     const elsewhere = report.buckets.filter((b) => !b.projectId);
     const sessions = report.buckets
       .flatMap((b) => b.sessionList.map((s) => ({ s, b })))
-      .sort((x, y) => y.s.total - x.s.total)
+      .sort((x, y) => m.of(y.s) - m.of(x.s))
       .slice(0, 8);
-    return { projectRows, elsewhere, sessions, elsewhereTotal: elsewhere.reduce((n, b) => n + b.total, 0) };
-  }, [report]);
+    return { projectRows, elsewhere, sessions, elsewhereValue: elsewhere.reduce((n, b) => n + m.of(b), 0) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report, metric]);
 
   const head = (
     <div className="page-head">
       <div style={{ minWidth: 0 }}>
         <h2>Token usage</h2>
-        <p>Claude Code tokens by project, read from the session transcripts on this machine. Only counts, models, times and session titles are kept</p>
+        <p>Claude Code tokens and estimated cost by project, read from the session transcripts on this machine. Only counts, models, times and session titles are kept</p>
         {report?.found && (
           <p className="ref break" style={{ marginTop: 4 }}>
             {report.source} · {report.files} transcripts
           </p>
         )}
       </div>
-      <div className="right">
+      <div className="right row" style={{ gap: 8 }}>
+        {report?.found && <MetricToggle metric={metric} onChange={setMetric} />}
         <button className="btn sm" onClick={reload} disabled={reloading}>
           <RefreshCw size={16} className={reloading ? 'spin' : ''} /> Reload
         </button>
@@ -99,19 +151,20 @@ export function UsagePage() {
   }
 
   const t = report.totals;
-  const thisWeek = t.weeks[t.weeks.length - 1];
+  const weeks = m.weeks(t);
   const topThisWeek = (i: number) =>
     report.buckets
-      .filter((b) => b.weeks[i] > 0)
-      .sort((a, b) => b.weeks[i] - a.weeks[i])
+      .filter((b) => m.weeks(b)[i] > 0)
+      .sort((a, b) => m.weeks(b)[i] - m.weeks(a)[i])
       .slice(0, 3)
       .map((b) => (
         <span key={b.key}>
           <br />
-          {b.label} · {fmtTokens(b.weeks[i])}
+          {b.label} · {m.fmt(m.weeks(b)[i])}
         </span>
       ));
-  const max = Math.max(1, ...view.projectRows.map((b) => b.total));
+  const max = Math.max(1e-9, ...view.projectRows.map(m.of));
+  const thisWeek = t.costWeeks[t.costWeeks.length - 1];
 
   return (
     <div className="page">
@@ -119,27 +172,31 @@ export function UsagePage() {
 
       <section className="ledger" aria-label="Summary">
         <LedgerGroup caption="Tokens" figures={tokenFigures(t)} />
+        <LedgerGroup caption="Cost" figures={costFigures(t, { label: 'This week', value: fmtUSD(thisWeek), title: exactUSD(thisWeek), foot: weekChange(t.costWeeks) })} />
         <LedgerGroup
           caption="Activity"
           figures={[
             { label: 'Sessions', value: t.sessions, foot: 'Subagents included' },
             { label: 'API calls', value: t.calls, foot: 'Each response counted once' },
             { label: 'Projects', value: view.projectRows.length, foot: `Of ${projects.length} tracked` },
-            { label: 'This week', value: fmtTokens(thisWeek), title: exact(thisWeek), foot: weekChange(t.weeks) },
+            { label: 'Per session', value: fmtUSD(t.sessions ? t.cost / t.sessions : 0), foot: 'Average estimated cost' },
             { label: 'Last used', value: relTime(t.lastAt), foot: fmtDate(t.lastAt, true) },
           ]}
         />
       </section>
+      <PricingNote report={report} />
 
       <div className="grid g-3">
         <section className="card span-2">
           <div className="card-head">
-            <h2>Tokens per week</h2>
-            <span className="sub">Last {t.weeks.length} weeks, all projects</span>
+            <h2>{metric === 'cost' ? 'Estimated cost per week' : 'Tokens per week'}</h2>
+            <span className="sub">Last {weeks.length} weeks, all projects</span>
           </div>
-          <WeekBars values={t.weeks} weekStarts={report.weekStarts} format={fmtTokens} unit="tokens" detail={topThisWeek} height={232} />
+          <WeekBars values={weeks} weekStarts={report.weekStarts} format={m.fmt} unit={m.unit} detail={topThisWeek} height={232} />
           <p className="muted tiny" style={{ margin: '16px 0 0' }}>
-            Most of the total is cache reads: the conversation so far, sent again with every request and served from the prompt cache
+            {metric === 'cost'
+              ? `Cache reads are ${fmtShare(t.costParts.cacheRead, t.cost)} of the estimated cost and cache writes ${fmtShare(t.costParts.cacheWrite, t.cost)}: long sessions resend their whole context with every request`
+              : 'Most of the total is cache reads: the conversation so far, sent again with every request and served from the prompt cache'}
           </p>
         </section>
 
@@ -161,22 +218,22 @@ export function UsagePage() {
                     <span>
                       <b>{b.label}</b>
                       <br />
-                      {exact(b.total)} · {b.sessions} session{b.sessions === 1 ? '' : 's'} · last used {relTime(b.lastAt)}
+                      {fmtTokens(b.total)} tokens · about {fmtUSD(b.cost)} · {b.sessions} session{b.sessions === 1 ? '' : 's'} · last used {relTime(b.lastAt)}
                     </span>,
                   )}
                 >
                   <span className="ellipsis">{b.label}</span>
                   <div className="rank-bar">
-                    <i style={{ width: `${(b.total / max) * 100}%`, background: 'var(--np-progress)' }} />
+                    <i style={{ width: `${(m.of(b) / max) * 100}%`, background: 'var(--np-progress)' }} />
                   </div>
                   <span className="num mono" style={{ textAlign: 'right', fontSize: 12 }}>
-                    <span style={{ color: 'var(--text-1)' }}>{fmtTokens(b.total)}</span> <span className="muted">{fmtShare(b.total, t.total)}</span>
+                    <span style={{ color: 'var(--text-1)' }}>{m.fmt(m.of(b))}</span> <span className="muted">{fmtShare(m.of(b), m.of(t))}</span>
                   </span>
                 </div>
               ))}
               {view.elsewhere.length > 0 && (
                 <a className="muted tiny" href="#all-usage" style={{ padding: '12px 8px 0' }}>
-                  {fmtTokens(view.elsewhereTotal)} more ran outside tracked projects, in {view.elsewhere.length} folder{view.elsewhere.length === 1 ? '' : 's'}
+                  {m.fmt(view.elsewhereValue)} more ran outside tracked projects, in {view.elsewhere.length} folder{view.elsewhere.length === 1 ? '' : 's'}
                 </a>
               )}
             </div>
@@ -191,14 +248,16 @@ export function UsagePage() {
           </div>
           <ShareRows
             mono
-            format={fmtTokens}
-            rows={t.models.map((m) => ({ key: m.model, label: m.model, value: m.total, title: `${exact(m.total)} · ${m.calls.toLocaleString()} API calls` }))}
+            format={m.fmt}
+            rows={[...t.models]
+              .sort((a, b) => m.of(b) - m.of(a))
+              .map((x) => ({ key: x.model, label: x.model, value: m.of(x), title: `${exact(x.total)} · ${exactUSD(x.cost)} · ${x.calls.toLocaleString()} API calls` }))}
           />
         </section>
 
         <section className="card span-2">
           <div className="card-head">
-            <h2>Largest sessions</h2>
+            <h2>{metric === 'cost' ? 'Most expensive sessions' : 'Largest sessions'}</h2>
             <span className="sub">All time</span>
           </div>
           <div className="list">
@@ -217,9 +276,14 @@ export function UsagePage() {
                     {b.label} · {fmtDate(s.firstAt)} · {s.calls.toLocaleString()} calls · <span className="ref">{s.models.join(', ')}</span>
                   </div>
                 </div>
-                <span className="num mono" style={{ fontSize: 12 }} title={exact(s.total)}>
-                  {fmtTokens(s.total)}
-                </span>
+                <div className="col" style={{ gap: 0, alignItems: 'flex-end' }}>
+                  <span className="num mono" style={{ fontSize: 12, color: 'var(--text-1)' }} title={exactUSD(s.cost)}>
+                    {fmtUSD(s.cost)}
+                  </span>
+                  <span className="num mono muted" style={{ fontSize: 12 }} title={exact(s.total)}>
+                    {fmtTokens(s.total)}
+                  </span>
+                </div>
               </div>
             ))}
           </div>
@@ -237,10 +301,12 @@ export function UsagePage() {
   );
 }
 
+const right = { textAlign: 'right', fontSize: 12 } as const;
+
 function UsageTable({ buckets, whole }: { buckets: UsageBucket[]; whole: UsageBucket }) {
   const nav = useNavigate();
   const n = (v: number) => (
-    <td className="num mono" style={{ textAlign: 'right', fontSize: 12 }} title={exact(v)}>
+    <td className="num mono" style={right} title={exact(v)}>
       {fmtTokens(v)}
     </td>
   );
@@ -257,6 +323,7 @@ function UsageTable({ buckets, whole }: { buckets: UsageBucket[]; whole: UsageBu
             <th style={{ textAlign: 'right' }}>Cache read</th>
             <th style={{ textAlign: 'right' }}>Output</th>
             <th style={{ textAlign: 'right' }}>Total</th>
+            <th style={{ textAlign: 'right' }}>Est. cost</th>
             <th style={{ textAlign: 'right' }}>Share</th>
             <th>Last used</th>
           </tr>
@@ -270,21 +337,24 @@ function UsageTable({ buckets, whole }: { buckets: UsageBucket[]; whole: UsageBu
                 </div>
                 {b.reason && <div className="muted tiny">{b.reason}</div>}
               </td>
-              <td className="num mono" style={{ textAlign: 'right', fontSize: 12 }}>
+              <td className="num mono" style={right}>
                 {b.sessions}
               </td>
-              <td className="num mono" style={{ textAlign: 'right', fontSize: 12 }}>
+              <td className="num mono" style={right}>
                 {b.calls.toLocaleString()}
               </td>
               {n(b.input)}
               {n(b.cacheWrite)}
               {n(b.cacheRead)}
               {n(b.output)}
-              <td className="num mono" style={{ textAlign: 'right', fontSize: 12, color: 'var(--text-1)' }} title={exact(b.total)}>
+              <td className="num mono" style={{ ...right, color: 'var(--text-1)' }} title={exact(b.total)}>
                 {fmtTokens(b.total)}
               </td>
-              <td className="num mono muted" style={{ textAlign: 'right', fontSize: 12 }}>
-                {fmtShare(b.total, whole.total)}
+              <td className="num mono" style={{ ...right, color: 'var(--text-1)' }} title={exactUSD(b.cost)}>
+                {fmtUSD(b.cost)}
+              </td>
+              <td className="num mono muted" style={right} title="Share of the estimated cost">
+                {fmtShare(b.cost, whole.cost)}
               </td>
               <td className="small dim" style={{ whiteSpace: 'nowrap' }} title={fmtDate(b.lastAt, true)}>
                 {relTime(b.lastAt)}
@@ -297,16 +367,16 @@ function UsageTable({ buckets, whole }: { buckets: UsageBucket[]; whole: UsageBu
   );
 }
 
-/** A project's token total for its header. */
+/** A project's token total and estimated cost for its header. */
 export function UsageStat({ projectId }: { projectId: string }) {
   const { report } = useUsage();
   if (!report?.found) return null;
   const b = report.buckets.find((x) => x.projectId === projectId);
   return (
     <Stat
-      label="Tokens"
-      value={b ? <span title={exact(b.total)}>{fmtTokens(b.total)}</span> : '—'}
-      sub={b ? `${b.sessions} Claude Code session${b.sessions === 1 ? '' : 's'}` : 'No Claude Code sessions'}
+      label="Claude Code"
+      value={b ? <span title={`${exact(b.total)} · ${exactUSD(b.cost)}`}>{fmtTokens(b.total)} tokens</span> : '—'}
+      sub={b ? `About ${fmtUSD(b.cost)} at API prices · ${b.sessions} session${b.sessions === 1 ? '' : 's'}` : 'No sessions in this folder'}
     />
   );
 }
@@ -314,6 +384,7 @@ export function UsageStat({ projectId }: { projectId: string }) {
 /** The Token usage tab of a project. */
 export function ProjectUsageTab({ projectId }: { projectId: string }) {
   const { report, error } = useUsage();
+  const [metric, setMetric] = useUsageMetric();
   if (!report?.found) return <UsageState report={report} error={error} />;
   const b = report.buckets.find((x) => x.projectId === projectId);
   if (!b) {
@@ -323,21 +394,25 @@ export function ProjectUsageTab({ projectId }: { projectId: string }) {
       </div>
     );
   }
+  const m = measure(metric);
   return (
     <>
       <section className="ledger" aria-label="Token summary">
         <LedgerGroup caption="Tokens" figures={tokenFigures(b, report.totals)} />
+        <LedgerGroup caption="Cost" figures={costFigures(b, { label: 'Share', value: fmtShare(b.cost, report.totals.cost), foot: 'Of all estimated cost' })} />
       </section>
+      <PricingNote report={report} />
 
       <div className="grid g-3">
         <section className="card span-2">
           <div className="card-head">
-            <h3>Tokens per week</h3>
-            <span className="sub">
-              Last {b.weeks.length} weeks · last used {relTime(b.lastAt)}
-            </span>
+            <h3>{metric === 'cost' ? 'Estimated cost per week' : 'Tokens per week'}</h3>
+            <span className="sub">Last used {relTime(b.lastAt)}</span>
+            <div className="right">
+              <MetricToggle metric={metric} onChange={setMetric} />
+            </div>
           </div>
-          <WeekBars values={b.weeks} weekStarts={report.weekStarts} format={fmtTokens} unit="tokens" height={144} />
+          <WeekBars values={m.weeks(b)} weekStarts={report.weekStarts} format={m.fmt} unit={m.unit} height={144} />
         </section>
         <section className="card">
           <div className="card-head">
@@ -345,8 +420,10 @@ export function ProjectUsageTab({ projectId }: { projectId: string }) {
           </div>
           <ShareRows
             mono
-            format={fmtTokens}
-            rows={b.models.map((m) => ({ key: m.model, label: m.model, value: m.total, title: `${exact(m.total)} · ${m.calls.toLocaleString()} API calls` }))}
+            format={m.fmt}
+            rows={[...b.models]
+              .sort((x, y) => m.of(y) - m.of(x))
+              .map((x) => ({ key: x.model, label: x.model, value: m.of(x), title: `${exact(x.total)} · ${exactUSD(x.cost)} · ${x.calls.toLocaleString()} API calls` }))}
           />
         </section>
       </div>
@@ -372,6 +449,7 @@ export function ProjectUsageTab({ projectId }: { projectId: string }) {
                 <th style={{ textAlign: 'right' }}>API calls</th>
                 <th style={{ textAlign: 'right' }}>Output</th>
                 <th style={{ textAlign: 'right' }}>Total</th>
+                <th style={{ textAlign: 'right' }}>Est. cost</th>
               </tr>
             </thead>
             <tbody>
@@ -390,14 +468,17 @@ export function ProjectUsageTab({ projectId }: { projectId: string }) {
                     {relTime(s.lastAt)}
                   </td>
                   <td className="ref">{s.models.join(', ')}</td>
-                  <td className="num mono" style={{ textAlign: 'right', fontSize: 12 }}>
+                  <td className="num mono" style={right}>
                     {s.calls.toLocaleString()}
                   </td>
-                  <td className="num mono" style={{ textAlign: 'right', fontSize: 12 }} title={exact(s.output)}>
+                  <td className="num mono" style={right} title={exact(s.output)}>
                     {fmtTokens(s.output)}
                   </td>
-                  <td className="num mono" style={{ textAlign: 'right', fontSize: 12, color: 'var(--text-1)' }} title={exact(s.total)}>
+                  <td className="num mono" style={right} title={exact(s.total)}>
                     {fmtTokens(s.total)}
+                  </td>
+                  <td className="num mono" style={{ ...right, color: 'var(--text-1)' }} title={exactUSD(s.cost)}>
+                    {fmtUSD(s.cost)}
                   </td>
                 </tr>
               ))}

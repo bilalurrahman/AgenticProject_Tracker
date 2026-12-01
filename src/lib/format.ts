@@ -86,6 +86,14 @@ export function fmtTokens(n: number): string {
   return n < 1000 ? String(n) : COMPACT.format(n);
 }
 
+/** US dollars: cents below $100, whole dollars above. */
+export function fmtUSD(n: number): string {
+  if (n === 0) return '$0';
+  if (n < 0.01) return '<$0.01';
+  if (n < 100) return `$${n.toFixed(2)}`;
+  return `$${Math.round(n).toLocaleString('en-US')}`;
+}
+
 /** The share of a whole as a whole percent, with "<1%" for small non-zero parts. */
 export function fmtShare(part: number, whole: number): string {
   if (!whole || !part) return '0%';

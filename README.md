@@ -92,11 +92,11 @@ Environment variables: `PORT` (default `4310`), `PROJECT_ROOT`, `TRACKER_DATA_DI
   fired. Also lists doc-vs-Git discrepancies.
 - **Activity.** A 12-week commit heatmap, plus a timeline of commits, doc updates, dated
   completions and dashboard changes.
-- **Token usage.** Claude Code tokens per project, read from Claude Code's session
-  transcripts on this machine: totals split into input, cache write, cache read and output,
-  tokens per week for the last 26 weeks, usage by model, the largest sessions, and usage that
-  ran outside any tracked project. Each project also gets a *Token usage* tab with its weekly
-  chart and session list.
+- **Token usage.** Claude Code tokens and estimated cost per project, read from Claude
+  Code's session transcripts on this machine: totals split into input, cache write, cache read
+  and output, the cost of each, tokens or cost per week for the last 26 weeks, usage by model,
+  the largest sessions, and usage that ran outside any tracked project. Each project also
+  gets a *Token usage* tab with its weekly chart, cost breakdown and session list.
 - **Settings.** Root, depth, refresh interval, exclusions and thresholds. Also shows the
   discovery report (every folder: tracked or skipped, and why), the parsing rules, and your
   local data.
@@ -218,6 +218,14 @@ the folder the session ran in.
 - **Totals include cache reads.** Every request sends the conversation so far again, mostly
   served from the prompt cache, so cache reads usually make up most of the total. Output
   tokens are shown on their own.
+- **Cost is an estimate at Anthropic API list prices.** Each response is priced with its
+  model's own rates for input, 5-minute and 1-hour cache writes, cache reads and output
+  ([pricing](https://platform.claude.com/docs/en/about-claude/pricing), as of 2026-12-01, in
+  `server/pricing.ts`). Fast mode doubles the price, US-only inference adds 10%, Claude
+  Haiku 5.5 prompts over 100K tokens use its higher prices, and web searches add $10 per
+  1,000. On a Claude Pro or Max plan you are not billed per token, so the figure is what the
+  same usage would cost on the API. A model with no known price is listed and left out of the
+  cost.
 - **Fast after the first read.** The first read of a large transcripts folder takes a few
   seconds. The counts are cached in `data/usage-cache.json`, and later reads only parse
   what was appended to each transcript.
@@ -274,6 +282,7 @@ server/                    Node.js + Express (TypeScript, run with tsx)
   scanner/finalize.ts      overrides, status, priority, progress, health, discrepancies
   writeback.ts             previewed, hash-checked checkbox write-back
   usage.ts                 token usage from Claude Code transcripts (read-only, incremental)
+  pricing.ts               API list prices and the per-response cost estimate
   safety.ts                path containment, Host and CSRF guards
   state.ts, config.ts      dashboard state and settings (JSON in data/)
 shared/types.ts            data model shared by server and UI
@@ -301,7 +310,8 @@ overrides and settings changes re-apply instantly without rereading files.
   makes OneDrive download it.
 - **Token usage covers Claude Code only.** Other assistants keep their history elsewhere and
   are not read. Usage goes back only as far as Claude Code keeps its transcripts (see its
-  `cleanupPeriodDays` setting), and a deleted transcript drops out of the totals.
+  `cleanupPeriodDays` setting), and a deleted transcript drops out of the totals. Prices are
+  fixed in code, so a later price change needs `server/pricing.ts` updated.
 - **No due dates in the current docs.** The *Overdue* view stays hidden until a doc
   includes a due date (`Due: 2026-12-01` or a *Due* column).
 

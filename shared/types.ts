@@ -304,6 +304,20 @@ export interface TokenCounts {
   cacheRead: number;
   output: number;
   total: number;
+  /** Estimated USD at Anthropic API list prices, for calls whose model has a known price. */
+  cost: number;
+  /** API calls whose model has no known price; they are left out of `cost`. */
+  unpricedCalls: number;
+}
+
+/** Estimated USD split by what was paid for. */
+export interface CostParts {
+  input: number;
+  cacheWrite: number;
+  cacheRead: number;
+  output: number;
+  /** Web searches. */
+  other: number;
 }
 
 export interface ModelUsage extends TokenCounts {
@@ -333,6 +347,9 @@ export interface UsageBucket extends TokenCounts {
   lastAt?: string;
   /** Total tokens per week, oldest first; aligned with UsageReport.weekStarts. */
   weeks: number[];
+  /** Estimated USD per week, aligned the same way. */
+  costWeeks: number[];
+  costParts: CostParts;
   models: ModelUsage[];
   sessionList: SessionUsage[];
 }
@@ -348,6 +365,8 @@ export interface UsageReport {
   totals: UsageBucket;
   /** Projects first (largest total first), then usage outside any tracked project. */
   buckets: UsageBucket[];
+  /** Where the prices behind every `cost` come from. */
+  pricing: { asOf: string; source: string; unpricedModels: string[] };
   error?: string;
 }
 

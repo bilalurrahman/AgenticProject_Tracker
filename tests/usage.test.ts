@@ -151,7 +151,11 @@ describe('getUsage', () => {
     const r = await getUsage(projects, root);
     expect(r).toMatchObject({ enabled: true, found: true, files: 4 });
     const a = r.buckets.find((b) => b.projectId === 'a')!;
-    expect(a).toMatchObject({ calls: 3, sessions: 2, output: 157, cacheRead: 1000, input: 30, total: 1187 });
+    expect(a).toMatchObject({ calls: 3, sessions: 2, output: 157, cacheRead: 1000, input: 30, total: 1187, unpricedCalls: 0 });
+    // m1 Opus 5: 10 in, 1000 cache reads, 100 out; m2 Sonnet 5: 10 in, 50 out; m3 Opus 5: 10 in, 7 out.
+    expect(a.cost).toBeCloseTo((10 * 5 + 1000 * 0.5 + 100 * 25 + 10 * 2 + 50 * 10 + 10 * 5 + 7 * 25) / 1e6, 12);
+    expect(a.costParts.cacheRead).toBeCloseTo((1000 * 0.5) / 1e6, 12);
+    expect(r.pricing).toMatchObject({ asOf: '2026-12-01', unpricedModels: [] });
     expect(a.sessionList.find((s) => s.id === 's1')).toMatchObject({ title: 'Build alpha', calls: 2, models: ['claude-opus-5', 'claude-sonnet-5'] });
     expect(a.weeks.at(-1)).toBe(1170); // this week: m1 + m2; m3 is 40 days old
     const outside = r.buckets.filter((b) => !b.projectId);

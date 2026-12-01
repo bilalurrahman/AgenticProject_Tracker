@@ -53,3 +53,26 @@ export function useUsage(): { report: UsageReport | null; error: string | null; 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { report, error, reload, reloading };
 }
+
+export type UsageMetric = 'tokens' | 'cost';
+const METRIC_KEY = 'tracker.usageMetric';
+
+/** Whether usage charts and rankings show tokens or estimated cost; remembered per browser. */
+export function useUsageMetric(): [UsageMetric, (m: UsageMetric) => void] {
+  const [metric, setMetric] = useState<UsageMetric>(() => {
+    try {
+      return localStorage.getItem(METRIC_KEY) === 'cost' ? 'cost' : 'tokens';
+    } catch {
+      return 'tokens';
+    }
+  });
+  const set = useCallback((m: UsageMetric) => {
+    setMetric(m);
+    try {
+      localStorage.setItem(METRIC_KEY, m);
+    } catch {
+      /* storage unavailable: the choice lasts until the page closes */
+    }
+  }, []);
+  return [metric, set];
+}
