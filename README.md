@@ -7,6 +7,10 @@ dashboard: progress, tasks, Kanban, roadmaps, health, activity.
 It reads; it does not write. Project files change only when you explicitly confirm a previewed
 checkbox update. Git is used read-only. Nothing leaves your machine.
 
+![The Portfolio dashboard: project and task totals, overall progress with projects ranked by it, and projects that need attention](docs/dashboard.png)
+
+*The dashboard on a demo folder of made-up projects.*
+
 ## Quick start (Windows)
 
 Requires **Node.js 20+** and **Git** on `PATH`.
@@ -58,7 +62,8 @@ Environment variables: `PORT` (default `4310`), `PROJECT_ROOT`, `TRACKER_DATA_DI
 
 ## What you get
 
-- **Portfolio Dashboard.** Nine clickable KPI cards (each opens the matching filtered list).
+- **Portfolio Dashboard.** Nine clickable figures in two rows, Projects and Tasks (each opens
+  the matching filtered list).
   Overall progress with projects ranked by it. Projects needing attention. Project, task and
   health distributions. Active projects with commit sparklines. Priority tasks, recent
   updates, blocked tasks, upcoming milestones and recent completions.
